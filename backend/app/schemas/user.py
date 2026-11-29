@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+from app.core.roles import UserRole
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -10,11 +11,11 @@ class UserCreate(BaseModel):
     
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    
+
     id: int
     email: EmailStr
     username: str
-    role: str
+    role: UserRole
     trust_score: int
     is_active: bool
     created_at: datetime
@@ -25,10 +26,6 @@ class UserUpdate(BaseModel):
     username: str | None = Field(default=None, min_length=3, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=255)
 
-class UserRole(str, Enum):
-    USER = "user"
-    MODERATOR = "moderator"
-    ADMIN = "admin"
 
 class UserLogin(BaseModel):
     email: EmailStr

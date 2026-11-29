@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
 from app.core.trust import TRUSTED_USER_THRESHOLD
+from app.core.roles import UserRole
 from app.db.session import get_db
 from app.models.user import User
 
@@ -34,9 +35,9 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     
     return user
 
-def require_role (*allowed_roles: str) -> Callable:
+def require_role (*allowed_roles: UserRole) -> Callable:
     def dependency(current_user: User = Depends(get_current_user)) -> User:
-        if current_user.role not in allowed_roles:
+        if current_user.role not in {role.value for role in allowed_roles}:
             raise HTTPException (status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
         return current_user
     return dependency
