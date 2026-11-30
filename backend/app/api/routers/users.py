@@ -5,6 +5,7 @@ from app.db.session import get_db
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.schemas.user import UserRead, UserUpdate
+from app.schemas.movie import MovieRead
 from app.schemas.watchlist import WatchlistItemRead
 from app.schemas.trust import TrustHistoryRead, TrustSummaryRead
 from app.services import user_service, movie_service, watchlist_service, trust_service
@@ -59,3 +60,7 @@ def get_my_trust(current_user: User = Depends(get_current_user), db: Session = D
 @router.get("/me/trust/history", response_model=list[TrustHistoryRead])
 def get_my_trust_history(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return trust_service.get_trust_history(db=db, user_id=current_user.id)
+
+@router.get("/me/submissions", response_model=list[MovieRead])
+def get_my_submissions(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return movie_service.get_movies_submitted_by_user(db=db, user_id=current_user.id)

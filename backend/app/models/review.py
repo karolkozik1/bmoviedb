@@ -26,6 +26,7 @@ class Review(Base):
     movie: Mapped["Movie"] = relationship("Movie", back_populates="reviews")
     content: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending", index=True)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),

@@ -214,6 +214,16 @@ def upsert_imported_movie(
     db.refresh(movie)
     return movie
 
+def get_movies_submitted_by_user(db: Session, user_id: int) -> list[Movie]:
+    statement = (select(Movie).where(Movie.created_by_user_id == user_id)
+        .options(
+            selectinload(Movie.genres),
+            selectinload(Movie.people_roles)
+            .selectinload(MoviePerson.person))
+        .order_by(Movie.created_at.desc())
+    )
+    return list(db.scalars(statement).all())
+
 def get_genres_by_ids(db: Session, genre_ids: list[int]) -> list[Genre]:
     if not genre_ids:
         return []

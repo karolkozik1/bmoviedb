@@ -16,6 +16,7 @@ class ReviewRead(BaseModel):
     rating_id: int
     content: str | None
     status: str
+    rejection_reason: str | None
     created_at: datetime
     updated_at: datetime
     

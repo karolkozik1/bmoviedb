@@ -29,6 +29,7 @@ def create_review(db: Session, user_id: int, movie_id: int, rating_id: int, cont
 def update_review(db: Session, review: Review, content: str | None) -> Review:
     review.content = content
     review.status = "pending"
+    review.rejection_reason = None
     db.add(review)
     db.commit()
     db.refresh(review)
