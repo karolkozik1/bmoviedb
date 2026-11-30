@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.api.dependencies.auth import get_current_user
+from app.api.dependencies.auth import get_current_user, require_trusted_user, require_role
+from app.core.roles import UserRole
 from app.models.user import User
 from app.schemas.movie import MovieCreate, MovieRead, MovieUpdate
 from app.schemas.person import MoviePersonCreate
@@ -17,9 +18,9 @@ router = APIRouter(prefix="/movies", tags=["movies"])
 ##Create a new movie
 @router.post("", response_model=MovieRead, status_code=status.HTTP_201_CREATED)
 
-def create_movie(movie_data: MovieCreate, db: Session = Depends(get_db)):
+def create_movie(movie_data: MovieCreate, current_user: User = Depends(require_trusted_user), db: Session = Depends(get_db)):
     try:
-        return movie_service.create_movie(db=db, movie_create=movie_data)
+        return movie_service.create_movie(db=db, movie_create=movie_data, user_id=current_user.id)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
@@ -43,13 +44,13 @@ def get_movies(title: str | None = Query(default=None, min_length=2, max_length=
 @router.get("/{movie_id}", response_model=MovieRead)
 
 def get_movie(movie_id: int, db: Session = Depends(get_db)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     return movie
 
 @router.put("/{movie_id}", response_model=MovieRead)
-def update_movie(movie_id: int, movie_data: MovieUpdate, db: Session = Depends(get_db)):
+def update_movie(movie_id: int, movie_data: MovieUpdate, current_user: User = Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN)), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
     if movie is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
@@ -59,7 +60,7 @@ def update_movie(movie_id: int, movie_data: MovieUpdate, db: Session = Depends(g
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 @router.delete("/{movie_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_movie(movie_id: int, db: Session = Depends(get_db)):
+def delete_movie(movie_id: int, current_user: User = Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN)), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
     if movie is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")

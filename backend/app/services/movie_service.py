@@ -9,7 +9,7 @@ from app.models.movie_person import MoviePerson
 from app.models.person import Person
 from app.models.rating import Rating
 
-def create_movie(db: Session, movie_create: MovieCreate) -> Movie:
+def create_movie(db: Session, movie_create: MovieCreate, user_id: int) -> Movie:
     genre_ids = movie_create.genre_ids or []
     unique_genre_ids = set(genre_ids)
     genres = get_genres_by_ids(db, list(unique_genre_ids))
@@ -26,14 +26,20 @@ def create_movie(db: Session, movie_create: MovieCreate) -> Movie:
         release_date=movie_create.release_date,
         duration_minutes=movie_create.duration_minutes,
         genres=genres,
+        created_by_user_id=user_id,
+        status="pending",
         rating=movie_create.rating,
         is_active=movie_create.is_active
     )
     
     db.add(movie)
-    db.commit()
-    db.refresh(movie)
-    
+    try:
+        db.commit()
+        db.refresh(movie)
+    except Exception:
+        db.rollback()
+        raise
+        
     return movie
 
 
@@ -59,6 +65,7 @@ def get_movies(db: Session,
             selectinload(Movie.external_ids),
         )
     )
+    statement = statement.where(Movie.status == "approved")
     if sort_by == "release_year":
         statement = statement.order_by(Movie.release_year)
     elif sort_by == "newest":
@@ -126,7 +133,7 @@ def delete_movie(db: Session, movie: Movie) -> None:
     db.delete(movie)
     db.commit()
 
-def get_movie_by_id(db: Session, movie_id: int) -> Movie | None:
+def get_movie_by_id(db: Session, movie_id: int, approved_only: bool = False) -> Movie | None:
     rating_stats = get_rating_stats_subquery()
     statement = (
         select(
@@ -142,6 +149,9 @@ def get_movie_by_id(db: Session, movie_id: int) -> Movie | None:
         )
         .where(Movie.id == movie_id)
     )
+    if approved_only:
+        statement = statement.where(Movie.status == "approved")
+        
     row = db.execute(statement).unique().first()
     
     if row is None:

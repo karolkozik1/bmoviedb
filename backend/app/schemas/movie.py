@@ -30,11 +30,16 @@ class MovieRead(MovieBase):
     id: int
     created_at: datetime
     updated_at: datetime
+    status: str
+    rejection_reason: str | None = None
     genres: list[GenreRead] = Field(default_factory=list)
     people_roles: list[MoviePersonRead] = Field(default_factory=list)
     external_ids: list[MovieExternalIdRead] = Field(default_factory=list)
     average_rating: float | None = None
     rating_count: int = 0
+    created_by_user_id: int | None = None
+    approved_by_user_id: int | None = None
+    approved_at: datetime | None = None
     
     model_config = ConfigDict(from_attributes=True)
     

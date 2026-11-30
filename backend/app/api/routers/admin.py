@@ -28,8 +28,8 @@ def change_user_role(user_id: int, role_data: UserRoleUpdate, current_admin: Use
     try:
         return admin_service.update_user_role(db=db, target_user_id=user_id, new_role=role_data.role, admin_user_id=current_admin.id)
     
-    except admin_service.UserNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except admin_service.UserNotFoundError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
     
-    except admin_service.RoleChangeForbiddenError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except admin_service.RoleChangeForbiddenError as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
