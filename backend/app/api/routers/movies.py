@@ -67,7 +67,7 @@ def delete_movie(movie_id: int, current_user: User = Depends(require_role(UserRo
     movie_service.delete_movie(db=db, movie=movie)
 
 @router.post("/{movie_id}/people", response_model=MoviePersonCreate, status_code=status.HTTP_201_CREATED)
-def add_person_to_movie(movie_id: int, person_data: MoviePersonCreate, db: Session = Depends(get_db)):
+def add_person_to_movie(movie_id: int, person_data: MoviePersonCreate, current_user: User = Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN)), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
@@ -77,7 +77,7 @@ def add_person_to_movie(movie_id: int, person_data: MoviePersonCreate, db: Sessi
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
     
 @router.delete("/{movie_id}/people/{person_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_person_from_movie(movie_id: int, person_id: int, role: str, db: Session = Depends(get_db)):
+def remove_person_from_movie(movie_id: int, person_id: int, role: str, current_user: User = Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN)), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
     if movie is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
@@ -87,7 +87,7 @@ def remove_person_from_movie(movie_id: int, person_id: int, role: str, db: Sessi
     
 @router.post("/{movie_id}/ratings", response_model=RatingRead, status_code=status.HTTP_201_CREATED)
 def rate_movie(movie_id: int, rating_data: RatingCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     try:
@@ -98,7 +98,7 @@ def rate_movie(movie_id: int, rating_data: RatingCreate, db: Session = Depends(g
     
 @router.get("/{movie_id}/ratings/summary")
 def get_movie_ratings_summary(movie_id: int, db: Session = Depends(get_db)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     average, count = rating_service.get_movie_rating_average(db=db, movie_id=movie_id)
@@ -106,7 +106,7 @@ def get_movie_ratings_summary(movie_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{movie_id}/ratings/me", response_model=RatingRead | None)
 def get_my_rating(movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     rating = rating_service.get_user_rating(db=db, user_id=current_user.id, movie_id=movie_id)
@@ -114,7 +114,7 @@ def get_my_rating(movie_id: int, db: Session = Depends(get_db), current_user: Us
 
 @router.delete("/{movie_id}/ratings/me", status_code=status.HTTP_204_NO_CONTENT)
 def delete_my_rating(movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     rating = rating_service.get_user_rating(db=db, user_id=current_user.id, movie_id=movie_id)
@@ -124,7 +124,7 @@ def delete_my_rating(movie_id: int, db: Session = Depends(get_db), current_user:
 
 @router.post("/{movie_id}/reviews", response_model=ReviewRead, status_code=status.HTTP_201_CREATED)
 def create_review(movie_id: int, review_data: ReviewCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
 
@@ -147,7 +147,7 @@ def create_review(movie_id: int, review_data: ReviewCreate, db: Session = Depend
 
 @router.get("/{movie_id}/reviews", response_model=list[ReviewRead])
 def get_reviews(movie_id: int, db: Session = Depends(get_db)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
 
@@ -157,7 +157,7 @@ def get_reviews(movie_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{movie_id}/reviews/me", response_model=ReviewRead | None)
 def get_my_review(movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
 
@@ -167,7 +167,7 @@ def get_my_review(movie_id: int, db: Session = Depends(get_db), current_user: Us
 
 @router.patch("/{movie_id}/reviews/me", response_model=ReviewRead)
 def update_my_review(movie_id: int, review_data: ReviewUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
 
@@ -181,7 +181,7 @@ def update_my_review(movie_id: int, review_data: ReviewUpdate, db: Session = Dep
 
 @router.delete("/{movie_id}/reviews/me", status_code=status.HTTP_204_NO_CONTENT)
 def delete_my_review(movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
+    movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
 

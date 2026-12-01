@@ -52,7 +52,7 @@ def approve_movie(db: Session, movie_id: int, moderator_id: int) -> Movie:
         
         if movie.created_by_user_id is not None:
             apply_trust_event(db=db, user_id=movie.created_by_user_id, event_type=TrustEvent.MOVIE_APPROVED, source_id=str(movie.id))
-            db.commit()
+        db.commit()
         moderated_movie = get_movie_for_moderation(db, movie_id)
         if moderated_movie is None:
             raise MovieNotFoundError("Movie not found")
@@ -79,7 +79,7 @@ def reject_movie(db: Session, movie_id: int, moderator_id: int, reason: str) -> 
         
         if movie.created_by_user_id is not None:
             apply_trust_event(db=db, user_id=movie.created_by_user_id, event_type=TrustEvent.MOVIE_REJECTED, source_id=str(movie.id))
-            db.commit()
+        db.commit()
         moderated_movie = get_movie_for_moderation(db, movie_id)
         if moderated_movie is None:
             raise MovieNotFoundError("Movie not found")

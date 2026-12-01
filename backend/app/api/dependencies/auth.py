@@ -27,7 +27,12 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
     
-    user = db.get(User, int(user_id))
+    try:
+        user_id = int(user_id)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    
+    user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     if not user.is_active:
@@ -46,5 +51,5 @@ def require_trusted_user (current_user: User = Depends(get_current_user)) -> Use
     if current_user.role in ("admin", "moderator"):
         return current_user
     if current_user.trust_score < TRUSTED_USER_THRESHOLD:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=("Insufficient trust score.", "At least 300 trust points required."))
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=("Insufficient trust score. At least 300 trust points required."))
     return current_user

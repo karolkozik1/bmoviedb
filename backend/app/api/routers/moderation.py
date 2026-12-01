@@ -34,6 +34,8 @@ def approve_movie(movie_id: int, current_user: User = Depends(get_current_user),
         return moderation_service.approve_movie(db=db, movie_id=movie_id, moderator_id=current_user.id)
     except moderation_service.MovieNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except moderation_service.InvalidMovieStatusError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
 
 @router.post("/movies/{movie_id}/reject", response_model=MovieRead)
 def reject_movie(movie_id: int, data: ModerationReject, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
