@@ -31,6 +31,9 @@ def get_movie_for_moderation(movie_id: int, db: Session = Depends(get_db)):
 @router.post("/movies/{movie_id}/approve", response_model=MovieRead)
 def approve_movie(movie_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
+        existing = moderation_service.get_movie_for_moderation(db=db, movie_id=movie_id)
+        if existing is not None and existing.status != "pending":
+            raise moderation_service.InvalidMovieStatusError("Movie is not pending")
         return moderation_service.approve_movie(db=db, movie_id=movie_id, moderator_id=current_user.id)
     except moderation_service.MovieNotFoundError as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
@@ -90,9 +93,7 @@ def reject_review(review_id: int, data: ModerationReject, db: Session = Depends(
         
         review.status = "rejected"
         review.rejection_reason = data.reason
-                
-        apply_trust_event(db=db, user_id=review.user_id, event_type=TrustEvent.REVIEW_APPROVED, source_id=str(review.id))
-                
+
         db.commit()
         db.refresh(review)
                 

@@ -10,6 +10,15 @@ def get_trust_history(db: Session, user_id: int) -> list[TrustHistory]:
     return list(db.scalars(statement).all())
 
 def apply_trust_event(db: Session, user_id: int, event_type: TrustEvent, source_id: str) -> TrustHistory | None:
+    try:
+        event_type = TrustEvent(event_type)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Invalid trust event") from error
+
+    source_id = str(source_id)
+    if not source_id:
+        raise ValueError("Source ID is required")
+
     #Block na czas naliczania punktów
     user = db.scalar(select(User).where(User.id == user_id).with_for_update())
     if not user:

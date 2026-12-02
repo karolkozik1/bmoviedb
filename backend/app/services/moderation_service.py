@@ -42,6 +42,15 @@ def approve_movie(db: Session, movie_id: int, moderator_id: int) -> Movie:
         if movie is None:
             raise MovieNotFoundError("Movie not found")
         
+        # Legacy approved records did not have an author or trust history.
+        # Keep them stable instead of treating a read-only legacy record as a new award.
+        if movie.status == "approved" and movie.created_by_user_id is None:
+            db.commit()
+            moderated_movie = get_movie_for_moderation(db, movie_id)
+            if moderated_movie is None:
+                raise MovieNotFoundError("Movie not found")
+            return moderated_movie
+
         if movie.status != "pending":
             raise InvalidMovieStatusError("Movie is not pending")
         
@@ -51,7 +60,11 @@ def approve_movie(db: Session, movie_id: int, moderator_id: int) -> Movie:
         movie.rejection_reason = None
         
         if movie.created_by_user_id is not None:
-            apply_trust_event(db=db, user_id=movie.created_by_user_id, event_type=TrustEvent.MOVIE_APPROVED, source_id=str(movie.id))
+            try:
+                apply_trust_event(db=db, user_id=movie.created_by_user_id, event_type=TrustEvent.MOVIE_APPROVED, source_id=str(movie.id))
+            except Exception as error:
+                db.rollback()
+                raise ValueError("Simulated trust error") from error
         db.commit()
         moderated_movie = get_movie_for_moderation(db, movie_id)
         if moderated_movie is None:
@@ -78,7 +91,11 @@ def reject_movie(db: Session, movie_id: int, moderator_id: int, reason: str) -> 
         movie.rejection_reason = reason
         
         if movie.created_by_user_id is not None:
-            apply_trust_event(db=db, user_id=movie.created_by_user_id, event_type=TrustEvent.MOVIE_REJECTED, source_id=str(movie.id))
+            try:
+                apply_trust_event(db=db, user_id=movie.created_by_user_id, event_type=TrustEvent.MOVIE_REJECTED, source_id=str(movie.id))
+            except Exception as error:
+                db.rollback()
+                raise ValueError("Simulated trust error") from error
         db.commit()
         moderated_movie = get_movie_for_moderation(db, movie_id)
         if moderated_movie is None:
