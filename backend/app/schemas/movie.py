@@ -14,17 +14,11 @@ class MovieBase(BaseModel):
     release_year: int | None = Field(None, ge=1800, le=2100)
     release_date: datetime | None = None
     duration_minutes: int | None = Field(default=None, gt=0, le=1000)
-    rating: float | None = None
-    is_active: bool = Field(default=True)
     
-class MovieCreate(BaseModel):
+
+class MovieCreate(MovieBase):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=200)
-    original_title: str | None = Field(default=None, max_length=200)
-    description: str | None = None
-    release_year: int | None = Field(None, ge=1800, le=2100)
-    release_date: datetime | None = None
-    duration_minutes: int | None = Field(default=None, gt=0, le=1000)
     genre_ids: list[int] = Field(default_factory=list)
 
 class MovieExternalIdRead(BaseModel):
@@ -37,6 +31,8 @@ class MovieRead(MovieBase):
     id: int
     created_at: datetime
     updated_at: datetime
+    rating: float | None = None
+    is_active: bool = Field(default=True)
     status: str
     rejection_reason: str | None = None
     genres: list[GenreRead] = Field(default_factory=list)

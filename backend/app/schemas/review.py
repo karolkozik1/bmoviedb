@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 class ReviewCreate(BaseModel):
     rating_id: int
@@ -14,6 +14,7 @@ class ReviewRead(BaseModel):
     user_id: int
     movie_id: int
     rating_id: int
+    rating: int = Field(validation_alias=AliasPath("rating", "rating"))
     content: str | None
     status: str
     rejection_reason: str | None
@@ -27,6 +28,7 @@ class ReviewPublicRead(BaseModel):
     user_id: int
     movie_id: int
     rating_id: int
+    rating: int = Field(validation_alias=AliasPath("rating", "rating"))
     content: str | None
     created_at: datetime
     updated_at: datetime

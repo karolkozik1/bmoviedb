@@ -1,7 +1,9 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.trust import TrustEvent
 from app.models.rating import Rating
+from app.services.trust_service import apply_trust_event
 
 def get_user_rating(db: Session, user_id: int, movie_id: int) -> Rating | None:
     statement = select(Rating).where(Rating.user_id == user_id, Rating.movie_id == movie_id)
@@ -18,8 +20,19 @@ def create_or_update_rating(db: Session, user_id: int, movie_id: int, value: int
     else:
         new_rating = Rating(user_id=user_id, movie_id=movie_id, rating=value)
         db.add(new_rating)
-        db.commit()
-        db.refresh(new_rating)
+        try:
+            db.flush()
+            apply_trust_event(
+                db=db,
+                user_id=user_id,
+                event_type=TrustEvent.MOVIE_RATED,
+                source_id=str(new_rating.id),
+            )
+            db.commit()
+            db.refresh(new_rating)
+        except Exception:
+            db.rollback()
+            raise
         return new_rating
 
 

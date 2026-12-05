@@ -84,4 +84,57 @@ async def test_rejected_review_does_not_award_approval_points(client, db, user_f
     assert response.json()["status"] == "rejected"
     db.expire_all()
     assert db.get(User, author.id).trust_score == 0
+
+
+@pytest.mark.anyio
+async def test_rating_awards_trust_once_and_review_returns_rating_value(client, db, user_factory, movie_factory):
+    from app.models.trust_history import TrustHistory
+    from app.models.user import User
+
+    author = user_factory()
+    moderator = user_factory(role="moderator")
+    movie = movie_factory(status="approved")
+
+    rating_response = await client.post(
+        f"/movies/{movie.id}/ratings",
+        headers=auth(author),
+        json={"rating": 7},
+    )
+    assert rating_response.status_code == 201, rating_response.text
+    rating_id = rating_response.json()["id"]
+
+    db.expire_all()
+    assert db.get(User, author.id).trust_score == 1
+    events = db.query(TrustHistory).filter_by(user_id=author.id).all()
+    assert [(event.event_type, event.points) for event in events] == [("movie_rated", 1)]
+
+    updated_rating = await client.post(
+        f"/movies/{movie.id}/ratings",
+        headers=auth(author),
+        json={"rating": 9},
+    )
+    assert updated_rating.status_code == 201, updated_rating.text
+    assert updated_rating.json()["id"] == rating_id
+
+    db.expire_all()
+    assert db.get(User, author.id).trust_score == 1
+    assert db.query(TrustHistory).filter_by(user_id=author.id).count() == 1
+
+    review_response = await client.post(
+        f"/movies/{movie.id}/reviews",
+        headers=auth(author),
+        json={"rating_id": rating_id, "content": "A memorable and entertaining film."},
+    )
+    assert review_response.status_code == 201, review_response.text
+    review_id = review_response.json()["id"]
+    assert review_response.json()["rating"] == 9
+
+    approved_review = await client.post(
+        f"/moderation/reviews/{review_id}/approve",
+        headers=auth(moderator),
+    )
+    assert approved_review.status_code == 200, approved_review.text
+    public_reviews = await client.get(f"/movies/{movie.id}/reviews")
+    assert public_reviews.status_code == 200, public_reviews.text
+    assert public_reviews.json()[0]["rating"] == 9
     
