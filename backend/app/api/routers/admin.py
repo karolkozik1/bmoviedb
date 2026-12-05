@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_role
@@ -11,8 +11,8 @@ from app.services import admin_service
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_role(UserRole.ADMIN))])
 
 @router.get("/users", response_model=list[AdminUserRead])
-def get_users(db: Session = Depends(get_db)):
-    return admin_service.get_all_users(db)
+def get_users(skip: int = Query(default=0, ge=0), limit: int = Query(default=30, ge=1, le=100), db: Session = Depends(get_db)):
+    return admin_service.get_all_users(db, skip=skip, limit=limit)
 
 @router.get("/users/{user_id}", response_model=AdminUserRead)
 def get_user(user_id: int, db: Session = Depends(get_db)):
