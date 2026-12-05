@@ -21,3 +21,14 @@ class ReviewRead(BaseModel):
     updated_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
+    
+class ReviewPublicRead(BaseModel):
+    id: int
+    user_id: int
+    movie_id: int
+    rating_id: int
+    content: str | None
+    created_at: datetime
+    updated_at: datetime
+    
+    model_config = ConfigDict(from_attributes=True)

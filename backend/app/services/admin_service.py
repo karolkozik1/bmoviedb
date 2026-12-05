@@ -13,8 +13,8 @@ class UserNotFoundError(AdminOperationError):
 class RoleChangeForbiddenError(AdminOperationError):
     pass
 
-def get_all_users(db: Session) -> list[User]:
-    statement = select(User).order_by(User.id)
+def get_all_users(db: Session, skip: int = 0, limit: int = 30) -> list[User]:
+    statement = select(User).order_by(User.id).offset(skip).limit(limit)
     return list(db.scalars(statement).all())
 
 def get_user(db: Session, user_id: int) -> User | None:

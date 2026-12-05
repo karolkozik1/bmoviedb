@@ -9,11 +9,12 @@ def get_review_by_user_and_movie(db: Session, user_id: int, movie_id: int) -> Re
     return db.scalar(statement)
 
 
-def get_review_for_movie(db: Session, movie_id: int) -> list[Review]:
+def get_review_for_movie(db: Session, movie_id: int, skip: int = 0, limit: int = 30) -> list[Review]:
     statement = (
         select(Review)
         .where(Review.movie_id == movie_id, Review.status == "approved")
-        .order_by(Review.created_at.desc())
+        .order_by(Review.created_at.desc(), Review.id.desc())
+        .offset(skip).limit(limit)
     )
     return list(db.scalars(statement).all())
 

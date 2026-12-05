@@ -28,7 +28,7 @@ def update_me(user_data: UserUpdate, db: Session = Depends(get_db), current_user
 
 @router.post("/me/watchlist/{movie_id}", response_model=WatchlistItemRead, status_code=status.HTTP_201_CREATED)
 def add_to_watchlist(movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    movie = movie_service.get_movie_by_id(db, movie_id)
+    movie = movie_service.get_movie_by_id(db, movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     

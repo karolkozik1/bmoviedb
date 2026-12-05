@@ -28,8 +28,7 @@ def create_movie(db: Session, movie_create: MovieCreate, user_id: int) -> Movie:
         genres=genres,
         created_by_user_id=user_id,
         status="pending",
-        rating=movie_create.rating,
-        is_active=movie_create.is_active
+        is_active=True
     )
     
     db.add(movie)

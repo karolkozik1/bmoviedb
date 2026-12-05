@@ -5,10 +5,10 @@ from app.db.session import get_db
 from app.api.dependencies.auth import get_current_user, require_trusted_user, require_role
 from app.core.roles import UserRole
 from app.models.user import User
-from app.schemas.movie import MovieCreate, MovieRead, MovieUpdate
+from app.schemas.movie import MovieCreate, MovieRead, MoviePublicRead, MovieUpdate
 from app.schemas.person import MoviePersonCreate
 from app.schemas.rating import RatingCreate, RatingRead
-from app.schemas.review import ReviewCreate, ReviewRead, ReviewUpdate
+from app.schemas.review import ReviewCreate, ReviewRead, ReviewPublicRead, ReviewUpdate
 from app.services import movie_service
 from app.services import rating_service
 from app.services import review_service
@@ -25,7 +25,7 @@ def create_movie(movie_data: MovieCreate, current_user: User = Depends(require_t
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 ##Get a list of movies
-@router.get("", response_model=list[MovieRead])
+@router.get("", response_model=list[MoviePublicRead])
 
 def get_movies(title: str | None = Query(default=None, min_length=2, max_length=200), 
                release_year: int | None = Query(default=None, ge=1800, le=2100),
@@ -41,7 +41,7 @@ def get_movies(title: str | None = Query(default=None, min_length=2, max_length=
     return movie_service.get_movies(db, title=title, release_year=release_year, genre_id=genre_id, person_id=person_id, role=role, min_rating=min_rating, skip=skip, limit=limit, sort_by=sort_by, is_active=is_active)
 
 ##Get a movie by ID
-@router.get("/{movie_id}", response_model=MovieRead)
+@router.get("/{movie_id}", response_model=MoviePublicRead)
 
 def get_movie(movie_id: int, db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
@@ -49,7 +49,8 @@ def get_movie(movie_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     return movie
 
-@router.put("/{movie_id}", response_model=MovieRead)
+@router.patch("/{movie_id}", response_model=MovieRead)
+@router.put("/{movie_id}", response_model=MovieRead, deprecated=True)
 def update_movie(movie_id: int, movie_data: MovieUpdate, current_user: User = Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN)), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
     if movie is None:
@@ -132,7 +133,7 @@ def create_review(movie_id: int, review_data: ReviewCreate, db: Session = Depend
         db=db, user_id=current_user.id, movie_id=movie_id
     )
     if existing_review:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User has already submitted a review for this movie")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User has already submitted a review for this movie")
 
     rating = rating_service.get_user_rating(db=db, user_id=current_user.id, movie_id=movie_id)
     if not rating:
@@ -145,13 +146,13 @@ def create_review(movie_id: int, review_data: ReviewCreate, db: Session = Depend
     return review
 
 
-@router.get("/{movie_id}/reviews", response_model=list[ReviewRead])
-def get_reviews(movie_id: int, db: Session = Depends(get_db)):
+@router.get("/{movie_id}/reviews", response_model=list[ReviewPublicRead])
+def get_reviews(movie_id: int, skip: int = Query(default=0, ge=0), limit: int = Query(default=30, ge=1, le=100), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
 
-    reviews = review_service.get_review_for_movie(db=db, movie_id=movie_id)
+    reviews = review_service.get_review_for_movie(db=db, movie_id=movie_id, skip=skip, limit=limit)
     return reviews
 
 

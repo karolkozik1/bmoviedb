@@ -15,12 +15,12 @@ class WatchlistRead(BaseModel):
 class WatchlistMovieRead(BaseModel):
     id: int
     title: str
-    original_title: str
+    original_title: str | None 
     release_date: datetime | None
     model_config = ConfigDict(from_attributes=True)
 
 class WatchlistItemRead(WatchlistRead):
     id: int
     created_at: datetime
-    movie: MovieRead
+    movie: WatchlistMovieRead
     model_config = ConfigDict(from_attributes=True)
