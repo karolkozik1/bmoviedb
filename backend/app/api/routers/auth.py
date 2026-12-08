@@ -1,14 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.core.security import create_access_token
+from app.core.rate_limit import limiter
 from app.schemas.user import (TokenResponse, UserCreate, UserLogin, UserRead)
 from app.services import user_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@limiter.limit("3/hour")
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
     existing_email = user_service.get_user_by_email(db, user_data.email)
     if existing_email:
@@ -19,6 +21,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     return user_service.create_user(db, user_data)
 
 @router.post("/login", response_model=TokenResponse)
+@limiter.limit("5/minute")
 def login(login_data: UserLogin, db: Session = Depends(get_db)):
     user = user_service.authenticate_user(db, login_data.email, login_data.password)
     if user is None:

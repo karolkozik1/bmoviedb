@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     database_url: str = ""
-    frontend_origin: str = "http://localhost:3000"
+    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000", ]
     
     jwt_secret_key: str = ""
     jwt_algorithm: str = "HS256"
