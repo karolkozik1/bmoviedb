@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.api.dependencies.auth import get_current_user, require_trusted_user, require_role
 from app.core.roles import UserRole
+from app.core.rate_limit import limiter
 from app.models.user import User
 from app.schemas.movie import MovieCreate, MovieRead, MoviePublicRead, MovieUpdate
 from app.schemas.person import MoviePersonCreate
@@ -17,8 +18,9 @@ router = APIRouter(prefix="/movies", tags=["movies"])
 
 ##Create a new movie
 @router.post("", response_model=MovieRead, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/hour")
 
-def create_movie(movie_data: MovieCreate, current_user: User = Depends(require_trusted_user), db: Session = Depends(get_db)):
+def create_movie(request: Request, movie_data: MovieCreate, current_user: User = Depends(require_trusted_user), db: Session = Depends(get_db)):
     try:
         return movie_service.create_movie(db=db, movie_create=movie_data, user_id=current_user.id)
     except ValueError as error:
@@ -87,7 +89,8 @@ def remove_person_from_movie(movie_id: int, person_id: int, role: str, current_u
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie person relation not found")
     
 @router.post("/{movie_id}/ratings", response_model=RatingRead, status_code=status.HTTP_201_CREATED)
-def rate_movie(movie_id: int, rating_data: RatingCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+@limiter.limit("10/minute")
+def rate_movie(request: Request, movie_id: int, rating_data: RatingCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
@@ -124,7 +127,8 @@ def delete_my_rating(movie_id: int, db: Session = Depends(get_db), current_user:
     rating_service.delete_user_rating(db=db, user_id=current_user.id, movie_id=movie_id)
 
 @router.post("/{movie_id}/reviews", response_model=ReviewRead, status_code=status.HTTP_201_CREATED)
-def create_review(movie_id: int, review_data: ReviewCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+@limiter.limit("5/minute")
+def create_review(request: Request, movie_id: int, review_data: ReviewCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")

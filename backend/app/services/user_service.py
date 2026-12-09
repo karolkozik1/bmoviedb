@@ -1,5 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.security import hash_password, verify_password
 from app.models.user import User
@@ -29,8 +30,6 @@ def update_user(db: Session, user: User, user_data: UserUpdate) -> User:
     new_password = update_data.pop("password", None)
     for field, value in update_data.items():
         setattr(user, field, value)
-    if user_data.email is not None:
-        user.email = user_data.email
     if user_data.username is not None:
         user.username = user_data.username
     if new_password is not None:
@@ -39,6 +38,21 @@ def update_user(db: Session, user: User, user_data: UserUpdate) -> User:
     db.commit()
     db.refresh(user)
     
+    return user
+
+class EmailAlreadyUsedError(Exception):
+    pass
+
+def change_user_email(db: Session, user: User, new_email: str) -> User:
+    user.email = new_email.strip().lower()
+    
+    try:
+        db.commit()
+        db.refresh(user)
+        
+    except IntegrityError as error:
+        db.rollback()
+        raise EmailAlreadyUsedError("Email already registered") from error
     return user
 
 def email_used_by_another_user(db: Session, email: str, user_id: int) -> bool:

@@ -22,10 +22,12 @@ class UserRead(BaseModel):
     updated_at: datetime
     
 class UserUpdate(BaseModel):
-    email: EmailStr | None = None
     username: str | None = Field(default=None, min_length=3, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=255)
 
+class UserEmailUpdate(BaseModel):
+    new_email: EmailStr
+    current_password: str = Field(min_length=8, max_length=255)
 
 class UserLogin(BaseModel):
     email: EmailStr

@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.api.dependencies.auth import get_current_user
+from app.core.security import verify_password
+from app.core.rate_limit import limiter
 from app.models.user import User
-from app.schemas.user import UserRead, UserUpdate
+from app.schemas.user import UserRead, UserUpdate, UserEmailUpdate
 from app.schemas.movie import MovieRead
 from app.schemas.watchlist import WatchlistItemRead
 from app.schemas.trust import TrustHistoryRead, TrustSummaryRead
@@ -17,17 +19,36 @@ def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 @router.patch("/me", response_model=UserRead)
-def update_me(user_data: UserUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if user_data.email and user_service.email_used_by_another_user(db, user_data.email, current_user.id):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+@limiter.limit("10/hour")
+def update_me(request: Request, user_data: UserUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     if user_data.username and user_service.username_used_by_another_user(db, user_data.username, current_user.id):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already taken")
     
     updated_user = user_service.update_user(db, current_user, user_data)
     return updated_user
 
+@router.patch("/me/email", response_model=UserRead)
+@limiter.limit("5/hour")
+def change_my_email(request: Request, data: UserEmailUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if not verify_password(data.current_password, current_user.password_hash):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password")
+    
+    new_email = str(data.new_email).strip().lower()
+    
+    if current_user.email.lower() == new_email:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="New email is the same as current email")
+    
+    if user_service.email_used_by_another_user(db, new_email, current_user.id):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+    
+    try:
+        return user_service.change_user_email(db=db, user=current_user, new_email=new_email)
+    except user_service.EmailAlreadyUsedError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
 @router.post("/me/watchlist/{movie_id}", response_model=WatchlistItemRead, status_code=status.HTTP_201_CREATED)
-def add_to_watchlist(movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+@limiter.limit("25/minute")
+def add_to_watchlist(request: Request, movie_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     movie = movie_service.get_movie_by_id(db, movie_id, approved_only=True)
     if not movie:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
