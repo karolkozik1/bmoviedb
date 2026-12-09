@@ -23,11 +23,16 @@ class UserRead(BaseModel):
     
 class UserUpdate(BaseModel):
     username: str | None = Field(default=None, min_length=3, max_length=255)
-    password: str | None = Field(default=None, min_length=8, max_length=255)
+    model_config = ConfigDict(extra="forbid")
 
 class UserEmailUpdate(BaseModel):
     new_email: EmailStr
     current_password: str = Field(min_length=8, max_length=255)
+    
+    
+class UserPasswordUpdate(BaseModel):
+    current_password: str = Field(min_length=8, max_length=255)
+    new_password: str = Field(min_length=8, max_length=255)
 
 class UserLogin(BaseModel):
     email: EmailStr

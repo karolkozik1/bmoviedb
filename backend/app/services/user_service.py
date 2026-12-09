@@ -27,18 +27,23 @@ def create_user(db: Session, user_data: UserCreate) -> User:
 
 def update_user(db: Session, user: User, user_data: UserUpdate) -> User:
     update_data = user_data.model_dump(exclude_unset=True)
-    new_password = update_data.pop("password", None)
     for field, value in update_data.items():
         setattr(user, field, value)
     if user_data.username is not None:
         user.username = user_data.username
-    if new_password is not None:
-        user.password_hash = hash_password(new_password)
-    
+        
     db.commit()
     db.refresh(user)
     
     return user
+
+def change_user_password(db: Session, user: User, new_password: str) -> None:
+    user.password_hash = hash_password(new_password)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
 class EmailAlreadyUsedError(Exception):
     pass

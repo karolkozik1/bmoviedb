@@ -6,7 +6,7 @@ from app.api.dependencies.auth import get_current_user
 from app.core.security import verify_password
 from app.core.rate_limit import limiter
 from app.models.user import User
-from app.schemas.user import UserRead, UserUpdate, UserEmailUpdate
+from app.schemas.user import UserRead, UserUpdate, UserEmailUpdate, UserPasswordUpdate
 from app.schemas.movie import MovieRead
 from app.schemas.watchlist import WatchlistItemRead
 from app.schemas.trust import TrustHistoryRead, TrustSummaryRead
@@ -45,6 +45,17 @@ def change_my_email(request: Request, data: UserEmailUpdate, db: Session = Depen
         return user_service.change_user_email(db=db, user=current_user, new_email=new_email)
     except user_service.EmailAlreadyUsedError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+@router.patch("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("5/hour")
+def change_my_password(request: Request, data: UserPasswordUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if not verify_password(data.current_password, current_user.password_hash):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid current password")
+    
+    if verify_password(data.new_password, current_user.password_hash):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="New password must be different")
+    
+    user_service.change_user_password(db=db, user=current_user, new_password=data.new_password)
 
 @router.post("/me/watchlist/{movie_id}", response_model=WatchlistItemRead, status_code=status.HTTP_201_CREATED)
 @limiter.limit("25/minute")
