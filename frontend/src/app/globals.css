@@ -646,3 +646,32 @@ body > header { flex: 0 0 auto; }
   .profile-facts { gap: 8px; }
   .profile-facts strong { font-size: 12px; }
 }
+
+.film-page { flex: 1; padding: 52px 7% 90px; background: var(--paper); color: var(--ink); }
+.film-shell { max-width: 1160px; margin: auto; }
+.film-back { display: inline-block; margin-bottom: 30px; color: var(--rgb-amber); text-decoration: none; }
+.film-layout { display: grid; grid-template-columns: minmax(210px, 320px) minmax(0, 1fr); gap: clamp(24px, 5vw, 72px); }
+.film-poster { aspect-ratio: 2 / 3; background: var(--surface-raised) center/cover; border-radius: 9px; }
+.film-eyebrow { color: var(--rgb-amber); font-size: 11px; letter-spacing: .15em; }
+.film-body h1 { margin: 15px 0 8px; font-size: clamp(28px, 4vw, 52px); line-height: 1.12; }
+.film-original { color: var(--muted); }
+.film-meta { display: flex; flex-wrap: wrap; gap: 16px; margin: 23px 0; color: var(--muted); }
+.film-genres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+.film-genres span { border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
+.film-body h2 { font-size: 20px; margin: 28px 0 12px; }
+.film-description { line-height: 1.85; max-width: 70ch; white-space: pre-wrap; }
+.film-community { padding-top: 20px; }
+.film-community h2 { border-top: 1px solid var(--line); padding-top: 24px; }
+.film-controls { display: flex; flex-wrap: wrap; gap: 25px; align-items: flex-start; }
+.film-controls button, .film-page button { border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); padding: 10px 13px; border-radius: 5px; }
+.film-controls button:disabled { opacity: .5; cursor: not-allowed; }
+.film-rate { display: flex; flex-direction: column; gap: 9px; }
+.film-rate > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.film-rate button { min-width: 32px; }
+.film-rate button[aria-pressed=true] { border-color: var(--rgb-amber); color: var(--rgb-amber); }
+.film-review { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.film-review p { white-space: pre-wrap; line-height: 1.6; }
+.film-review small { color: var(--muted); }
+.film-message { color: var(--rgb-amber); }
+.film-detail-link { display: inline-flex; margin: 10px 0; color: var(--rgb-amber); text-decoration: underline; }
+@media (max-width: 680px) { .film-page { padding: 28px 6% 60px; } .film-layout { grid-template-columns: 1fr; } .film-poster { width: min(100%, 290px); } }

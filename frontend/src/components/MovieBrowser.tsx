@@ -158,8 +158,8 @@ export default function MovieBrowser({
 
   useEffect(() => {
     if (!token) return;
-    apiRequest<{ movie_id: number }[]>("/users/me/watchlist", { token })
-      .then((items) => setWatchlist(items.map((item) => item.movie_id)))
+    apiRequest<{ movie: { id: number } }[]>("/users/me/watchlist", { token })
+      .then((items) => setWatchlist(items.map((item) => item.movie.id)))
       .catch((error: Error) => setNotice(error.message));
   }, [token]);
 
@@ -272,7 +272,7 @@ export default function MovieBrowser({
         `/movies/${selectedMovie.id}/reviews`,
       );
       setReviews(updatedReviews);
-      setNotice("Your review has been published.");
+      setNotice("Your review was submitted and is awaiting moderation.");
     } catch (error) {
       setReviewError(errorMessage(error));
     } finally {
@@ -422,6 +422,7 @@ export default function MovieBrowser({
               <div className="detail-genres">{selectedMovie.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}</div>
               <p className="detail-description">{selectedMovie.description || "A story waiting to be discovered. Add this film to your watchlist, leave a rating, and share what you thought with the community."}</p>
               <div className="detail-rating"><span><Icon name="star" size={17} /> {displayRating(selectedMovie)}</span><small>{selectedMovie.rating_count} community ratings</small></div>
+              <Link className="film-detail-link" href={`/movies/${selectedMovie.id}`}>Open full movie page →</Link>
               <button className="detail-watchlist" onClick={() => void toggleWatchlist(selectedMovie)}>
                 <Icon name="bookmark" size={17} /> {watchlist.includes(selectedMovie.id) ? "In your watchlist" : "Add to watchlist"}
               </button>
