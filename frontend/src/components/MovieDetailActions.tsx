@@ -1,15 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { apiRequest } from "@/lib/api";
 
 type WatchlistEntry = { movie:  { id: number } };
 type Rating = { id: number; rating: number };
 type Review = { id: number; user_id: number; content: string | null; created_at: string; rating: number };
 
+function subscribeToken(callback: () => void) {
+  window.addEventListener("storage", callback);
+
+  return() => {
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getTokenSnapshot(): string | null {
+  return localStorage.getItem("bmoviedb_token");
+}
+
+function getServerTokenSnapshot(): string | null {
+  return null;
+}
+
 export default function MovieDetailActions({ movieId }: { movieId: number }) {
-    const [token, setToken] = useState<string | null>(null);
+    const token = useSyncExternalStore(subscribeToken, getTokenSnapshot, getServerTokenSnapshot);
     const [saved, setSaved] = useState(false);
     const [myRating, setMyRating] = useState<Rating | null>(null);
     const [reviews, setReviews] = useState<Review[]>([]);
@@ -18,8 +34,7 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
 
     useEffect(() => {
         let mounted = true;
-        const currentToken = localStorage.getItem("bmoviedb_token");
-        setToken(currentToken);
+        const currentToken = token;
         apiRequest<Review[]>(`/movies/${movieId}/reviews`)
         .then(data => { if (mounted) setReviews(data); })
         .catch(() => { if (mounted) setMessage("Nie można pobrać recenzji."); });
@@ -32,7 +47,7 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
         .catch(() => {});
     }
     return () => { mounted = false; };
-    }, [movieId]);
+    }, [movieId, token]);
 
     async function toggleWatchlist() {
         if (!token || pending) return;
