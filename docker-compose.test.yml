@@ -1,7 +1,8 @@
+name: bmoviedb-test
+
 services:
   db_test:
     image: postgres:17
-    container_name: bmoviedb-postgres-test
     environment:
       POSTGRES_DB: bmoviedb_test
       POSTGRES_USER: bmoviedb_test_user

@@ -25,6 +25,13 @@ export type Review = {
   created_at: string;
 };
 
+export class ApiRequestError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
 type RequestOptions = Omit<RequestInit, "headers"> & {
   token?: string | null;
   headers?: HeadersInit;
@@ -49,10 +56,11 @@ export async function apiRequest<T>(
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     const detail = body?.detail;
-    throw new Error(
+    throw new ApiRequestError(
       typeof detail === "string"
         ? detail
         : `Request failed (${response.status})`,
+      response.status,
     );
   }
 
