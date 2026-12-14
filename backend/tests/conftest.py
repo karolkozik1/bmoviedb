@@ -22,7 +22,7 @@ from app.models.review import Review
 
 @pytest.fixture
 def db():
-    engine = create_engine(os.environ["DATABASE_URL"],connect_args={"check_same_thread": False},poolclass=StaticPool)
+    engine = create_engine("sqlite+pysqlite:///:memory:",connect_args={"check_same_thread": False},poolclass=StaticPool)
     
     @event.listens_for(engine, "connect")
     def enable_sqlite_foreign_keys(connection, record):
@@ -31,9 +31,10 @@ def db():
         cursor.close()
         
     Base.metadata.create_all(engine)
-    with Session(engine, expire_on_commit=False) as session:
+    with Session(engine) as session:
         yield session
-        session.rollback()
+    
+    Base.metadata.drop_all(engine)
     engine.dispose()
     
 @pytest.fixture

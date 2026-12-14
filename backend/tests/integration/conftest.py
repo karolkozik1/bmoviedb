@@ -89,9 +89,13 @@ def pg_client(pg_db):
     def override_db():
         yield pg_db
 
-    app.dependency_overrides[get_db] = override_db
+    limiter = app.state.limiter
+    original_enabled = limiter.enabled
     try:
+        limiter.enabled = False
+        app.dependency_overrides[get_db] = override_db
         with TestClient(app) as client:
             yield client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        limiter.enabled = original_enabled

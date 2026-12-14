@@ -98,7 +98,7 @@ export default function SiteHeader() {
 
   return (
     <header className="topbar">
-      <Link className="brand" href="/discover" aria-label="BmovieDb home">
+      <Link className="brand" href="/discover" aria-label="BMovieDb home">
         <span className="brand-mark"><span /></span>
         <span>bmovie<span className="brand-light">db</span></span>
       </Link>

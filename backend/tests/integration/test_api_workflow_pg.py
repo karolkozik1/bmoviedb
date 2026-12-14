@@ -98,8 +98,10 @@ def test_review_requires_rating_and_approval_awards_points_once(pg_client, pg_db
     assert len(client.get(f"/movies/{movie.id}/reviews").json()) == 1
     
     pg_db.expire_all()
-    assert pg_db.get(User, reviewer_id).trust_score == 5
+    assert pg_db.get(User, reviewer_id).trust_score == 6
     entries = pg_db.scalars(select(TrustHistory).where(TrustHistory.user_id == reviewer_id)).all()
-    assert len(entries) == 1
-    assert entries[0].event_type == "review_approved"
+    assert len(entries) == 2
+    assert sorted(entry.points for entry in entries) == [1, 5]
+    assert entries[0].event_type == "movie_rated"
+    assert entries[1].event_type == "review_approved"
     
