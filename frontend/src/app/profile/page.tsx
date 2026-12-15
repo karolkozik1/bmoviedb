@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SubmitEvent, useCallback, useEffect, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, apiRequest, User } from "@/lib/api";
 import "./profile.css";
 
@@ -201,6 +201,13 @@ export default function ProfilePage() {
     event.preventDefault();
     if (!token || !user) return;
     setFeedback((previous) => ({ ...previous, username: undefined }));
+    if (username.trim() === user.username) {
+      setFeedback((previous) => ({
+        ...previous,
+        username: { kind: "error", text: "Choose a different username." },
+      }));
+      return;
+    }
     setActiveForm("username");
     try {
       const updated = await apiRequest<Profile>("/users/me", {
@@ -335,6 +342,12 @@ export default function ProfilePage() {
               <span><strong>Your watchlist</strong><small>Films you mean to get around to</small></span>
               <span className="watchlist-total">{watchlistCount}</span>
             </Link>
+            {(user.role === "moderator" || user.role === "admin") && (
+              <div className="profile-actions" aria-label="Staff pages">
+                <Link href="/moderation">Moderation queue →</Link>
+                {user.role === "admin" && <Link href="/admin">User administration →</Link>}
+              </div>
+            )}
             <div className="profile-actions">
               <Link href="/discover">Back to discovering <span aria-hidden="true">→</span></Link>
               <button type="button" onClick={signOut}>Sign out</button>
