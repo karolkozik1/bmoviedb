@@ -6,7 +6,7 @@ import { apiRequest } from "@/lib/api";
 
 type WatchlistEntry = { movie:  { id: number } };
 type Rating = { id: number; rating: number };
-type Review = { id: number; user_id: number; content: string | null; created_at: string; rating: number };
+type Review = { id: number; user_id: number; username: string; content: string | null; created_at: string; rating: number };
 
 function subscribeToken(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -37,7 +37,7 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
         const currentToken = token;
         apiRequest<Review[]>(`/movies/${movieId}/reviews`)
         .then(data => { if (mounted) setReviews(data); })
-        .catch(() => { if (mounted) setMessage("Nie można pobrać recenzji."); });
+        .catch(() => { if (mounted) setMessage("Unable to load reviews."); });
     if (currentToken){
         apiRequest<WatchlistEntry[]>("/users/me/watchlist", { token: currentToken })
         .then(data => { if (mounted) setSaved(data.some(entry => entry.movie.id === movieId)); })
@@ -57,8 +57,8 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
                 token, method: saved ? "DELETE" : "POST",
             });
             setSaved(!saved);
-            setMessage(saved ? "Usunięto z watchlisty" : "Dodano do watchlisty");
-        } catch (error) { setMessage(error instanceof Error ? error.message : "Błąd zapisu."); }
+            setMessage(saved ? "Removed from your watchlist." : "Added to your watchlist.");
+        } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to save."); }
         finally { setPending(false); }
     }
 
@@ -70,36 +70,36 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
                 method: "POST", token, body: JSON.stringify({ rating: value })
             });
             setMyRating(rating);
-            setMessage("Ocena została zapisana.")
-        } catch (error) { setMessage(error instanceof Error ? error.message: "Błąd zapisu oceny."); }
+            setMessage("Your rating has been saved.")
+        } catch (error) { setMessage(error instanceof Error ? error.message: "Unable to save your rating."); }
         finally { setPending(false); }
     }
 
     return(
-        <section className="film-community" aria-label="Oceny i recenzje">
+        <section className="film-community" aria-label="Ratings and reviews">
       <div className="film-controls">
         {token ? (
           <>
             <button type="button" disabled={pending} onClick={toggleWatchlist}>
-              {saved ? "✓ Na watchliście" : "+ Dodaj do watchlisty"}
+              {saved ? "✓ In your watchlist" : "+ Add to watchlist"}
             </button>
-            <div className="film-rate" aria-label="Oceń film">
-              <span>Twoja ocena: {myRating?.rating ?? "—"}/10</span>
+            <div className="film-rate" aria-label="Rate this film">
+              <span>Your rating: {myRating?.rating ?? "—"}/10</span>
               <div>{Array.from({ length: 10 }, (_, index) => (
-                <button key={index} type="button" disabled={pending} aria-label={`Oceń ${index + 1} na 10`}
+                <button key={index} type="button" disabled={pending} aria-label={`Rate ${index + 1} out of 10`}
                   aria-pressed={myRating?.rating === index + 1} onClick={() => void rate(index + 1)}>{index + 1}</button>
               ))}</div>
             </div>
           </>
-        ) : <p>Aby oceniać i zapisywać filmy, <Link href="/profile">zaloguj się</Link>.</p>}
+        ) : <p>To rate and save films, <Link href="/profile">sign in</Link>.</p>}
       </div>
       {message && <p role="status" className="film-message">{message}</p>}
-      <h2>Recenzje społeczności</h2>
-      {reviews.length === 0 ? <p>Brak zatwierdzonych recenzji.</p> : reviews.map(review => (
+      <h2>Community reviews</h2>
+      {reviews.length === 0 ? <p>No approved reviews yet.</p> : reviews.map(review => (
         <article className="film-review" key={review.id}>
-          <strong>Użytkownik #{review.user_id} · ★ {review.rating}/10</strong>
-          <p>{review.content || "Ocena bez recenzji."}</p>
-          <small>{new Date(review.created_at).toLocaleDateString("pl-PL")}</small>
+          <strong>User {review.username} #{review.user_id} · ★ {review.rating}/10</strong>
+          <p>{review.content || "Rated without a written review."}</p>
+          <small>{new Date(review.created_at).toLocaleDateString("en-US")}</small>
         </article>
       ))}
     </section>

@@ -138,6 +138,12 @@ export default function SiteHeader() {
                 {accountError && <p className="user-menu-error" role="status">{accountError}</p>}
                 <Link href="/profile" role="menuitem" onClick={() => setMenuPath(null)}>Your profile</Link>
                 <Link href="/profile/watchlist" role="menuitem" onClick={() => setMenuPath(null)}>Your watchlist</Link>
+                {(user?.role === "moderator" || user?.role === "admin") && (
+                  <Link href="/moderation" role="menuitem" onClick={() => setMenuPath(null)}>Moderation</Link>
+                )}
+                {user?.role === "admin" && (
+                  <Link href="/admin" role="menuitem" onClick={() => setMenuPath(null)}>Administration</Link>
+                )}
                 <button type="button" role="menuitem" onClick={signOut}>Sign out</button>
               </div>
             )}

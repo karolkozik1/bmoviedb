@@ -15,7 +15,12 @@ export type Movie = {
   genres: Genre[];
 };
 
-export type User = { id: number; username: string; email: string };
+export type User = {
+  id: number;
+  username: string;
+  email: string;
+  role?: "user" | "moderator" | "admin";
+};
 export type Rating = { id: number; rating: number };
 export type Review = {
   id: number;

@@ -61,7 +61,7 @@ function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "—"
-    : new Intl.DateTimeFormat("pl", { dateStyle: "medium" }).format(date);
+    : new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date);
 }
 
 function nextTrustLevel(score: number): { label: string; remaining: number; progress: number } | null {

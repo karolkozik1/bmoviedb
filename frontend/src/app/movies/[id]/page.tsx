@@ -17,14 +17,14 @@ async function getMovie(id: string): Promise<Movie | null> {
     } catch (error) {
         //Don't turn temporary backend errors into permanent 404 pages.
         if (error instanceof Error &&  error.message.startsWith("Backend returned")) throw error;
-        throw new Error("Nie można połączyć się z API filmów.", { cause: error });
+        throw new Error("Unable to connect to the movie API.", { cause: error });
     }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
     const movie = await getMovie(id);
-    return { title: movie ? `${movie.title} - BMovieDb` : "Nie znaleziono filmu BMovieDb" };
+    return { title: movie ? `${movie.title} - BMovieDb` : "Movie not found - BMovieDb" };
 }
 
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,23 +35,23 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
     return(
     <main className="film-page">
       <div className="film-shell">
-        <Link href="/discover" className="film-back">← Wróć do katalogu filmów</Link>
+        <Link href="/discover" className="film-back">← Back to the film catalogue</Link>
         <div className="film-layout">
-          <div className="film-poster" role="img" aria-label={`Ilustracja zastępcza filmu ${movie.title}`}
+          <div className="film-poster" role="img" aria-label={`Placeholder artwork for ${movie.title}`}
             style={{ backgroundImage: `url('${movieArtworkUrl(movie.id)}')` }} />
           <div className="film-body">
             <span className="film-eyebrow">BMOVIEDB / FILM</span>
             <h1>{movie.title}</h1>
             {movie.original_title && movie.original_title !== movie.title &&
-              <p className="film-original">Tytuł oryginalny: {movie.original_title}</p>}
+              <p className="film-original">Original title: {movie.original_title}</p>}
             <div className="film-meta">
-              <span>{movie.release_year ?? "Rok nieznany"}</span>
+              <span>{movie.release_year ?? "Year unknown"}</span>
               {movie.duration_minutes && <span>{movie.duration_minutes} min</span>}
-              <span>★ {rating == null ? "Brak ocen" : rating.toFixed(1)} ({movie.rating_count} ocen)</span>
+              <span>★ {rating == null ? "No ratings" : rating.toFixed(1)} ({movie.rating_count} ratings)</span>
             </div>
             <div className="film-genres">{movie.genres.map(genre => <span key={genre.id}>{genre.name}</span>)}</div>
-            <h2>Opis</h2>
-            <p className="film-description">{movie.description || "Opis filmu nie jest jeszcze dostępny."}</p>
+            <h2>Description</h2>
+            <p className="film-description">{movie.description || "A description for this film is not available yet."}</p>
             <MovieDetailActions movieId={movie.id} />
           </div>
         </div>
