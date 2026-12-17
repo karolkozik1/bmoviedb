@@ -12,6 +12,7 @@ class ReviewUpdate(BaseModel):
 class ReviewRead(BaseModel):
     id: int
     user_id: int
+    author_username: str = Field(validation_alias=AliasPath("user", "username"))
     movie_id: int
     rating_id: int
     rating: int = Field(validation_alias=AliasPath("rating", "rating"))
@@ -26,6 +27,7 @@ class ReviewRead(BaseModel):
 class ReviewPublicRead(BaseModel):
     id: int
     user_id: int
+    author_username: str = Field(validation_alias=AliasPath("user", "username"))
     movie_id: int
     rating_id: int
     rating: int = Field(validation_alias=AliasPath("rating", "rating"))

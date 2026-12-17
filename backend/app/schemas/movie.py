@@ -1,7 +1,7 @@
 from datetime import datetime, date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 from app.schemas.genre import GenreRead
 from app.schemas.person import MoviePersonRead
@@ -41,6 +41,7 @@ class MovieRead(MovieBase):
     average_rating: float | None = None
     rating_count: int = 0
     created_by_user_id: int | None = None
+    created_by_username: str | None = Field(default=None, validation_alias=AliasPath("created_by", "username"))
     approved_by_user_id: int | None = None
     approved_at: datetime | None = None
     
