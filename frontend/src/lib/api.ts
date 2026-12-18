@@ -25,6 +25,7 @@ export type Rating = { id: number; rating: number };
 export type Review = {
   id: number;
   user_id: number;
+  author_username: string;
   content: string | null;
   status: string;
   created_at: string;

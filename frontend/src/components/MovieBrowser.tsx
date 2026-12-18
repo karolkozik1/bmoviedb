@@ -434,7 +434,7 @@ export default function MovieBrowser({
               <div className="reviews-block">
                 <div className="review-heading"><strong>Notes from the audience</strong><span>{reviews.length} reviews</span></div>
                 {reviewError && <p className="inline-error">{reviewError}</p>}
-                {reviews.slice(0, 3).map((review) => <div className="review-item" key={review.id}><span className="review-avatar">✳</span><p>{review.content || "Rated and added to their collection."}<small>Member #{review.user_id} · {new Date(review.created_at).toLocaleDateString()}</small></p></div>)}
+                {reviews.slice(0, 3).map((review) => <div className="review-item" key={review.id}><span className="review-avatar">✳</span><p>{review.content || "Rated and added to their collection."}<small>{review.author_username} · {new Date(review.created_at).toLocaleDateString()}</small></p></div>)}
                 {userRating && !reviews.some((review) => review.user_id === user?.id) && (
                   <form className="review-form" onSubmit={submitReview}>
                     <textarea aria-label="Write a review" minLength={10} maxLength={5000} placeholder="What stayed with you? (10 characters minimum)" value={reviewText} onChange={(event) => setReviewText(event.target.value)} />

@@ -6,7 +6,7 @@ import { apiRequest } from "@/lib/api";
 
 type WatchlistEntry = { movie:  { id: number } };
 type Rating = { id: number; rating: number };
-type Review = { id: number; user_id: number; username: string; content: string | null; created_at: string; rating: number };
+type Review = { id: number; user_id: number; author_username: string; content: string | null; created_at: string; rating: number };
 
 function subscribeToken(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -97,7 +97,7 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
       <h2>Community reviews</h2>
       {reviews.length === 0 ? <p>No approved reviews yet.</p> : reviews.map(review => (
         <article className="film-review" key={review.id}>
-          <strong>User {review.username} #{review.user_id} · ★ {review.rating}/10</strong>
+          <strong>User {review.author_username} · ★ {review.rating}/10</strong>
           <p>{review.content || "Rated without a written review."}</p>
           <small>{new Date(review.created_at).toLocaleDateString("en-US")}</small>
         </article>
