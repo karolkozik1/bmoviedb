@@ -20,7 +20,7 @@ type PendingReview = {
     id: number;
     movie_id: number;
     user_id: number;
-    username: string;
+    author_username: string;
     content: string | null;
     rating: number;
     created_at: string;
@@ -178,7 +178,7 @@ function ModerationDashboard({ token }: { token: string }) {
                                                 <span>Movie #{review.movie_id} · Rating {review.rating}/10</span>
                                             </div>
                                             <p>{review.content || "(No review text)"}</p>
-                                            <small>Written by user {review.username} · {new Date(review.created_at).toLocaleDateString()}</small>
+                                            <small>Written by {review.author_username} · {new Date(review.created_at).toLocaleDateString()}</small>
                                             <label htmlFor={`reason-${key}`}>Reason for rejection</label>
                                             <textarea
                                                 id={`reason-${key}`}
