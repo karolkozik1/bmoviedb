@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react"; /* convert to SubmitEvent*/
+import { useEffect, useState, type SubmitEvent } from "react"; 
 import { useRouter } from "next/navigation";
 import "../../profile/profile.css"
 import "../../profile/submissions/submissions.css";
-import { apiRequest, ApiRequestError } from "@/lib/api";
+import { apiRequest, ApiRequestError, type Genre, type User } from "@/lib/api";
 
 type Trust = { can_submit_movies: boolean };
 type CreatedMovie = { id: number; title: string; status: string };
@@ -47,7 +47,7 @@ export default function NewMoviePage() {
         return () => { active = false; };
     }, []);
 
-    async function submit(event: FormEvent<HTMLFormElement>) { //change to SubmitForm
+    async function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!token || !allowed || busy) return;
         setBusy(true); setError("");

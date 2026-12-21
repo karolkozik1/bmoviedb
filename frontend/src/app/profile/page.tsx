@@ -349,6 +349,10 @@ export default function ProfilePage() {
               </div>
             )}
             <div className="profile-actions">
+              <Link href="/profile/submissions">Your movie submissions →</Link>
+              {(trust?.can_submit_movies || user.role === "moderator" || user.role === "admin") && <Link href="/movies/new">Submit a movie →</Link>}
+            </div>
+            <div className="profile-actions">
               <Link href="/discover">Back to discovering <span aria-hidden="true">→</span></Link>
               <button type="button" onClick={signOut}>Sign out</button>
             </div>
