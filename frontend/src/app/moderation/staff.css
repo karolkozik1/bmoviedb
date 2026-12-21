@@ -5,6 +5,14 @@
   padding: 66px 32px 86px;
 }
 
+.staff-heading {
+  margin-bottom: 28px;
+}
+
+.staff-heading .section-kicker {
+  color: #819354;
+}
+
 .staff-heading h1 {
   margin: 10px 0 7px;
   color: #e8edf4;
@@ -15,20 +23,30 @@
 }
 
 .staff-heading p {
-  margin: 0 0 22px;
+  margin: 0;
   color: #a4afbf;
   line-height: 1.7;
 }
 
 .staff-links {
   display: flex;
-  gap: 20px;
-  margin: 0 0 26px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 22px;
 }
 
 .staff-links a,
 .staff-panel a {
   color: #ff9868;
+  font-family: var(--font-oxanium), sans-serif;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color .2s;
+}
+
+.staff-links a:hover,
+.staff-panel a:hover {
+  color: var(--rgb-amber);
 }
 
 .staff-panel {
@@ -62,14 +80,15 @@
 }
 
 .staff-panel button {
-  min-height: 39px;
+  min-height: 42px;
   padding: 0 14px;
   border: 1px solid #46536a;
   border-radius: 4px;
-  background: #222b3a;
+  background: var(--surface-raised);
   color: var(--ink);
   font-family: var(--font-oxanium), sans-serif;
   font-size: 12px;
+  transition: border-color .2s, background .2s, color .2s;
 }
 
 .staff-panel button:hover:not(:disabled),
@@ -77,6 +96,13 @@
   border-color: var(--rgb-crimson);
   background: #3a2634;
   color: #ff9c80;
+}
+
+.staff-panel button:focus-visible,
+.staff-item textarea:focus-visible,
+.staff-user select:focus-visible {
+  outline: 2px solid var(--rgb-amber);
+  outline-offset: 2px;
 }
 
 .staff-panel button:disabled {
@@ -96,6 +122,7 @@
   border: 1px solid;
   border-radius: 4px;
   font-size: 12px;
+  line-height: 1.6;
 }
 
 .staff-error {
@@ -117,7 +144,7 @@
 
 .staff-item {
   padding: 22px;
-  border: 1px solid #364153;
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: linear-gradient(145deg, #1d2532, #191f2a);
 }
@@ -171,8 +198,8 @@
 .staff-item textarea,
 .staff-user select {
   display: block;
-  min-height: 39px;
-  padding: 10px;
+  min-height: 42px;
+  padding: 10px 11px;
   border: 1px solid #3b485b;
   border-radius: 4px;
   background: #141a23;
