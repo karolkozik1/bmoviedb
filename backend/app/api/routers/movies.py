@@ -7,7 +7,7 @@ from app.core.roles import UserRole
 from app.core.rate_limit import limiter
 from app.models.user import User
 from app.schemas.movie import MovieCreate, MovieRead, MoviePublicRead, MovieUpdate
-from app.schemas.person import MoviePersonCreate
+from app.schemas.person import MoviePersonCreate, MoviePersonRead
 from app.schemas.rating import RatingCreate, RatingRead
 from app.schemas.review import ReviewCreate, ReviewRead, ReviewPublicRead, ReviewUpdate
 from app.services import movie_service
@@ -69,7 +69,7 @@ def delete_movie(movie_id: int, current_user: User = Depends(require_role(UserRo
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found")
     movie_service.delete_movie(db=db, movie=movie)
 
-@router.post("/{movie_id}/people", response_model=MoviePersonCreate, status_code=status.HTTP_201_CREATED)
+@router.post("/{movie_id}/people", response_model=MoviePersonRead, status_code=status.HTTP_201_CREATED)
 def add_person_to_movie(movie_id: int, person_data: MoviePersonCreate, current_user: User = Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN)), db: Session = Depends(get_db)):
     movie = movie_service.get_movie_by_id(db=db, movie_id=movie_id)
     if not movie:

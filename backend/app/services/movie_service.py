@@ -110,20 +110,18 @@ def get_movies(db: Session,
 def update_movie(db: Session, movie: Movie, movie_update: MovieUpdate) -> Movie:
     update_data = movie_update.model_dump(exclude_unset=True)
     genre_ids = update_data.pop("genre_ids", None)
-    
-    for field, value in update_data.items():
-        setattr(movie, field, value)
+    if "title" in update_data and (update_data["title"] is None or not update_data["title"].strip()):
+        raise ValueError("Movie title cannot be empty")
     
     if genre_ids is not None:
-        unique_genre_ids = set(genre_ids)
-        genres = get_genres_by_ids(db, list(unique_genre_ids))
-        found_genre_ids = {genre.id for genre in genres}
-        missing_genre_ids = unique_genre_ids - found_genre_ids
-        if len(genres) != len(unique_genre_ids):
-            raise ValueError(f"Duplicate genre IDs: {sorted(unique_genre_ids - {genre.id for genre in genres})}")
-        if missing_genre_ids:
-            raise ValueError(f"Unknown genre IDs: {sorted(missing_genre_ids)}")
+        unique_ids = set(genre_ids)
+        genres = get_genres_by_ids(db, list(unique_ids))
+        missing_ids = unique_ids - {genre.id for genre in genres}
+        if missing_ids:
+            raise ValueError(f"Unknown genre IDs: {sorted(missing_ids)}")
         movie.genres = genres
+    for field, value in update_data.items():
+        setattr(movie, field, value)
     db.commit()
     db.refresh(movie)
     return movie
@@ -234,11 +232,21 @@ def add_person_to_movie(db: Session, movie: Movie, person_id: int, role: str) ->
     if person is None:
         raise ValueError(f"Person with ID {person_id} does not exist")
     
-    movie_person = MoviePerson(movie_id=movie.id, person_id=person.id, role=role)
-    db.add(movie_person)
+    normalized_role = role.strip().lower()
+    if len(normalized_role) < 2 or len(normalized_role) > 50:
+        raise ValueError("Role must contain 2-50 characters")
+    duplicate = db.scalar(select(MoviePerson).where(
+        MoviePerson.movie_id == movie.id,
+        MoviePerson.person_id == person_id,
+        MoviePerson.role == normalized_role,
+    ))
+    if duplicate is not None:
+        raise ValueError("This person already has this role in this movie")
+    movie_person_relation = MoviePerson(movie_id=movie.id, person_id=person_id, role=normalized_role)
+    db.add(movie_person_relation)
     db.commit()
-    db.refresh(movie_person)
-    return movie_person
+    db.refresh(movie_person_relation)
+    return movie_person_relation
 
 def remove_person_from_movie(db: Session, movie: Movie, person_id: int, role: str) -> bool:
     statement = select(MoviePerson).where(

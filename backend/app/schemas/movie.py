@@ -67,10 +67,11 @@ class MoviePublicRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     
 class MovieUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=2, max_length=200)
-    original_title: str | None = Field(default=None, min_length=2, max_length=200)
-    description: str | None = Field(default=None, min_length=2, max_length=500)
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    original_title: str | None = Field(default=None, max_length=200)
+    description: str | None = None
     release_year: int | None = Field(default=None, ge=1800, le=2100)
-    release_date: date | None = Field(default=None)
-    duration_minutes: int | None = Field(default=None, gt=0)
-    rating: float | None = Field(default=None, ge=0, le=10)
+    release_date: date | None = None
+    duration_minutes: int | None = Field(default=None, gt=0, le=60000)
+    genre_ids: list[int] | None = None
