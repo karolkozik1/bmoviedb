@@ -25,7 +25,7 @@ def test_unknown_genre_keeps_movie_unchanged(db, movie_factory):
     original_title = film.title
     with pytest.raises(ValueError, match="Unknown genre"):
         update_movie(db, film, MovieUpdate(title="Should not save", genre_ids=[999999]))
-    db.refresh(db)
+    db.refresh(film)
     assert film.title == original_title
     
 def test_update_rejects_moderation_and_rating_fields():

@@ -121,7 +121,7 @@ function MovieEditor({ movieId, token }: { movieId: number; token: string }) {
 
     async function removeCredit(personIdToRemove: number, roleToRemove: string) {
         if (busy || !window.confirm(`Remove ${roleToRemove} credit?`)) return;
-        setBusy(true); setError(""), setNotice("");
+        setBusy(true); setError(""); setNotice("");
         try {
             await apiRequest(`/movies/${movieId}/people/${personIdToRemove}?role=${encodeURIComponent(roleToRemove)}`, {
                 method: "DELETE", token,
