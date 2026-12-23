@@ -737,3 +737,6 @@ body > header { flex: 0 0 auto; }
   .film-layout { grid-template-columns: 1fr; } 
   .film-poster { width: min(100%, 290px); } 
 }
+
+.film-credits { padding-left: 20px; color: var(--muted); line-height: 1.8; }
+.film-credits strong { color: var(--ink); }

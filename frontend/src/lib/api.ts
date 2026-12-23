@@ -2,6 +2,19 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type Genre = { id: number; name: string };
 
+export type Person = {
+  id: number;
+  first_name: string;
+  last_name: string;
+};
+export type MoviePersonRole = { person: Person; role: string };
+export type StaffMovie = Movie & {
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  people_roles: MoviePersonRole[];
+  release_date: string | null;
+};
+
 export type Movie = {
   id: number;
   title: string;
@@ -13,6 +26,7 @@ export type Movie = {
   average_rating: number | null;
   rating_count: number;
   genres: Genre[];
+  people_roles?: MoviePersonRole[];
 };
 
 export type User = {

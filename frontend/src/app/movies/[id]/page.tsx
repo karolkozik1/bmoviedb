@@ -50,6 +50,14 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
               <span>★ {rating == null ? "No ratings" : rating.toFixed(1)} ({movie.rating_count} ratings)</span>
             </div>
             <div className="film-genres">{movie.genres.map(genre => <span key={genre.id}>{genre.name}</span>)}</div>
+            {movie.people_roles && movie.people_roles.length > 0 && <section aria-label="Cast and crew">
+              <h2>Cast and crew</h2>
+              <ul className="film-credits">{movie.people_roles.map((credit, index) => (
+                <li key={`${credit.person.id}-${credit.role}-${index}`}>
+                  <strong>{credit.person.first_name} {credit.person.last_name}</strong> — {credit.role}
+                </li>
+              ))}</ul>
+            </section>}
             <h2>Description</h2>
             <p className="film-description">{movie.description || "A description for this film is not available yet."}</p>
             <MovieDetailActions movieId={movie.id} />

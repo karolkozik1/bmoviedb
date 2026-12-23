@@ -27,6 +27,7 @@ function getServerTokenSnapshot(): string | null {
 export default function MovieDetailActions({ movieId }: { movieId: number }) {
     const token = useSyncExternalStore(subscribeToken, getTokenSnapshot, getServerTokenSnapshot);
     const [saved, setSaved] = useState(false);
+    const [canEdit, setCanEdit] = useState(false);
     const [myRating, setMyRating] = useState<Rating | null>(null);
     const [reviews, setReviews] = useState<Review[]>([]);
     const [message, setMessage] = useState("");
@@ -39,6 +40,9 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
         .then(data => { if (mounted) setReviews(data); })
         .catch(() => { if (mounted) setMessage("Unable to load reviews."); });
     if (currentToken){
+        apiRequest<{ role?: string }>("/users/me", { token: currentToken })
+        .then(user => { if (mounted) setCanEdit(user.role === "moderator" || user.role === "admin"); })
+          .catch(() => { if (mounted) setCanEdit(false); });
         apiRequest<WatchlistEntry[]>("/users/me/watchlist", { token: currentToken })
         .then(data => { if (mounted) setSaved(data.some(entry => entry.movie.id === movieId)); })
         .catch(() => {});
@@ -77,6 +81,7 @@ export default function MovieDetailActions({ movieId }: { movieId: number }) {
 
     return(
         <section className="film-community" aria-label="Ratings and reviews">
+          {canEdit && <p><Link href={`/movies/${movieId}/edit`}>Edit movie and credits →</Link></p>}
       <div className="film-controls">
         {token ? (
           <>

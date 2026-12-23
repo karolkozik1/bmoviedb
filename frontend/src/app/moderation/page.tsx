@@ -146,6 +146,7 @@ function ModerationDashboard({ token }: { token: string }) {
                                                 <span>Film #{movie.id}</span>
                                             </div>
                                             {movie.original_title && <p>Original title: {movie.original_title}</p>}
+                                            <p><Link href={`/movies/${movie.id}/edit`}>Edit movie and credits →</Link></p>
                                             <p>{movie.description || "No description provided."}</p>
                                             <small>Submitted by user #{movie.created_by_user_id ?? "unknown"}{movie.created_by_username ? ` (${movie.created_by_username})` : ""} · {new Date(movie.created_at).toLocaleDateString()}</small>
                                             <label htmlFor={`reason-${key}`}>Reason for rejection</label>
