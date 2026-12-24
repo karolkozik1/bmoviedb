@@ -9,5 +9,6 @@ from app.models.rating import Rating
 from app.models.review import Review
 from app.models.watchlist import Watchlist
 from app.models.trust_history import TrustHistory
+from app.models.movie_correction import MovieCorrection
 
-__all__ = ["Movie", "Genre", "Movie_Genre", "Person", "MoviePerson", "MovieExternalId", "User", "Rating", "Review", "Watchlist", "TrustHistory"]
+__all__ = ["Movie", "Genre", "Movie_Genre", "Person", "MoviePerson", "MovieExternalId", "MovieCorrection", "User", "Rating", "Review", "Watchlist", "TrustHistory"]
