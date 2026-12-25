@@ -18,6 +18,7 @@ from app.models.rating import Rating
 from app.models.review import Review
 from app.models.watchlist import Watchlist
 from app.models.trust_history import TrustHistory
+from app.models.movie_correction import MovieCorrection
 
 
 # this is the Alembic Config object, which provides

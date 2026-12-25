@@ -11,8 +11,10 @@ from app.models.review import Review
 from app.schemas.movie import MovieRead
 from app.schemas.review import ReviewRead
 from app.schemas.moderation import ModerationReject
+from app.schemas.movie_correction import CorrectionRead
 from app.services.trust_service import apply_trust_event
 from app.services import moderation_service
+from app.services import movie_correction_service as correction_service
 
 router = APIRouter(prefix="/moderation", tags=["moderation"], dependencies=[Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN))])
 
@@ -102,4 +104,28 @@ def reject_review(review_id: int, data: ModerationReject, db: Session = Depends(
     except Exception:
         db.rollback()
         raise
+    
+    
+@router.get("/corrections/pending", response_model=list[CorrectionRead])
+def get_pending_corrections(db: Session = Depends(get_db)):
+    return [correction_service.serialize(c) for c in correction_service.list_corrections(db, pending_only=True)]
+
+@router.post("/corrections/{correction_id}/approve", response_model=CorrectionRead)
+def approve_correction(correction_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        return correction_service.serialize(correction_service.decide(db, correction_id, user.id, approve=True))
+    except correction_service.CorrectionConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except correction_service.CorrectionError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    
+
+@router.post("/corrections/{correction_id}/reject", response_model=CorrectionRead)
+def reject_correction(correction_id: int, data: ModerationReject, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        return correction_service.serialize(correction_service.decide(db, correction_id, user.id, approve=False, reason=data.reason))
+    except correction_service.CorrectionConflict as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except correction_service.CorrectionError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
     

@@ -22,15 +22,69 @@ def current_value(movie: Movie, field: str):
         return sorted(g.id for g in movie.genres)
     return getattr(movie, field)
 
+def _validate_text(field: str, value, *, allow_none: bool = False, max_length: int | None = None) -> str | None:
+    if value is None:
+        if allow_none:
+            return None
+        raise CorrectionError(f"{field} must not be null")
+    if not isinstance(value, str):
+        raise CorrectionError(f"{field} must be a string")
+    if field == "title" and not value.strip():
+        raise CorrectionError("Title must not be empty")
+    if max_length is not None and len(value) > max_length:
+        raise CorrectionError(f"{field} is too long")
+    return value.strip() if field in {"title", "original_title"} else value
+
+def _validate_integer(field: str, value, minimum: int, maximum: int) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise CorrectionError(f"{field} must be an integer")
+    if not minimum <= value <= maximum:
+        raise CorrectionError(f"{field} must be between {minimum} and {maximum}")
+    return value
+
+def normalize_changes(changes: dict) -> dict:
+    if not isinstance(changes, dict):
+        raise CorrectionError("Invalid changes")
+    if not changes or not set(changes).issubset(ALLOWED_FIELDS):
+        raise CorrectionError("Invalid changes")
+
+    normalized = {}
+    for field, value in changes.items():
+        if field == "title":
+            normalized[field] = _validate_text(field, value, max_length=200)
+        elif field == "original_title":
+            normalized[field] = _validate_text(field, value, allow_none=True, max_length=200)
+        elif field == "description":
+            normalized[field] = _validate_text(field, value, allow_none=True, max_length=20000)
+        elif field == "release_year":
+            normalized[field] = _validate_integer(field, value, 1800, 2100)
+        elif field == "duration_minutes":
+            normalized[field] = _validate_integer(field, value, 1, 60000)
+        elif field == "genre_ids":
+            if not isinstance(value, list):
+                raise CorrectionError("genre_ids must be a list")
+            if len(value) > 100:
+                raise CorrectionError("genre_ids is too long")
+            if any(isinstance(item, bool) or not isinstance(item, int) or item <= 0 for item in value):
+                raise CorrectionError("Genre IDs must be positive integers")
+            if len(value) != len(set(value)):
+                raise CorrectionError("Genre IDs must be unique")
+            normalized[field] = sorted(value)
+    return normalized
+
 def serialize(correction: MovieCorrection) -> dict:
+    author = getattr(correction, "author", None)
+    movie = getattr(correction, "movie", None)
     return {
         "id": correction.id, "movie_id": correction.movie_id,
         "user_id": correction.user_id, "reviewer_id": correction.reviewer_id,
         "proposed_changes": correction.proposed_changes, "original_values": correction.original_values,
         "status": correction.status, "rejection_reason": correction.rejection_reason,
         "created_at": correction.created_at, "reviewed_at": correction.reviewed_at,
-        "author_username": correction.author.username if correction.author else None,
-        "movie_title": correction.movie.title if correction.movie else None,
+        "author_username": author.username if author else None,
+        "movie_title": movie.title if movie else None,
     }
     
 def list_corrections(db: Session, *, user_id: int | None = None, pending_only: bool = False) -> list[MovieCorrection]:
@@ -44,36 +98,41 @@ def list_corrections(db: Session, *, user_id: int | None = None, pending_only: b
     return list(db.scalars(statement).all())
 
 def propose(db: Session, movie_id: int, user_id: int, changes: dict) -> MovieCorrection:
-    movie = db.scalar(select(Movie).where(Movie.id == movie_id).options(selectinload(Movie.genres)))
-    if movie is None or movie.status != "approved" or not movie.is_active:
-        raise CorrectionError("Only published movies can be corrected")
-    if not changes or not set(changes).issubset(ALLOWED_FIELDS):
-        raise CorrectionError("Invalid changes")
-    if "genre_ids" in changes:
-        ids = set(changes["genre_ids"])
-        existing_ids = set(db.scalars(select(Genre.id).where(Genre.id.in_(ids))).all()) if ids else set()
-        if ids != existing_ids:
-            raise CorrectionError("Unknown genre IDs")
-    original_values = {field: current_value(movie, field) for field in changes}
-    proposed = {**changes}
-    if "genre_ids" in proposed:
-        proposed["genre_ids"] = sorted(proposed["genre_ids"])
-    if proposed == original_values:
-        raise CorrectionError("No changes to propose")
-    existing = db.scalar(select(MovieCorrection.id).where(
-        MovieCorrection.movie_id == movie_id, MovieCorrection.user_id == user_id,
-        MovieCorrection.status == "pending"))
-    if existing is not None:
-        raise CorrectionConflict("You already have a pending correction for this movie")
-    correction = MovieCorrection(movie_id=movie_id, user_id=user_id,
-                                 proposed_changes=proposed, original_values=original_values)
-    db.add(correction)
-    db.commit()
-    return db.scalar(select(MovieCorrection).where(MovieCorrection.id == correction.id)
-                     .options(selectinload(MovieCorrection.author), selectinload(MovieCorrection.movie)))
+    try:
+        proposed = normalize_changes(changes)
+        movie = db.scalar(select(Movie).where(Movie.id == movie_id).options(selectinload(Movie.genres)))
+        if movie is None or movie.status != "approved" or not movie.is_active:
+            raise CorrectionError("Only published movies can be corrected")
+        if "genre_ids" in proposed:
+            ids = set(proposed["genre_ids"])
+            existing_ids = set(db.scalars(select(Genre.id).where(Genre.id.in_(ids))).all()) if ids else set()
+            if ids != existing_ids:
+                raise CorrectionError("Unknown genre IDs")
+        original_values = {field: current_value(movie, field) for field in proposed}
+        if proposed == original_values:
+            raise CorrectionError("No changes to propose")
+        existing = db.scalar(select(MovieCorrection.id).where(
+            MovieCorrection.movie_id == movie_id, MovieCorrection.user_id == user_id,
+            MovieCorrection.status == "pending"))
+        if existing is not None:
+            raise CorrectionConflict("You already have a pending correction for this movie")
+        correction = MovieCorrection(movie_id=movie_id, user_id=user_id,
+                                     proposed_changes=proposed, original_values=original_values)
+        db.add(correction)
+        db.commit()
+        result = db.scalar(select(MovieCorrection).where(MovieCorrection.id == correction.id)
+                           .options(selectinload(MovieCorrection.author), selectinload(MovieCorrection.movie)))
+        if result is None:
+            raise CorrectionError("Correction could not be loaded")
+        return result
+    except Exception:
+        db.rollback()
+        raise
     
 def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, reason: str | None = None) -> MovieCorrection:
     try:
+        if not isinstance(approve, bool):
+            raise CorrectionError("Invalid moderation decision")
         correction = db.scalar(select(MovieCorrection).where(MovieCorrection.id == correction_id).with_for_update())
         if correction is None:
             raise CorrectionError("Correction not found")
@@ -82,14 +141,30 @@ def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, 
         if correction.user_id == reviewer_id:
             raise CorrectionConflict("You cannot moderate your own correction")
         if approve:
+            if not isinstance(correction.proposed_changes, dict) or not isinstance(correction.original_values, dict):
+                raise CorrectionConflict("Correction contains invalid changes")
+            try:
+                proposed = normalize_changes(correction.proposed_changes)
+            except CorrectionError as error:
+                raise CorrectionConflict(str(error)) from error
+            if set(proposed) != set(correction.original_values):
+                raise CorrectionConflict("Correction contains inconsistent original values")
             movie = db.scalar(select(Movie).where(Movie.id == correction.movie_id)
                               .options(selectinload(Movie.genres)).with_for_update())
             if movie is None or movie.status != "approved" or not movie.is_active:
                 raise CorrectionConflict("Movie is no longer published")
             for field, initial in correction.original_values.items():
-                if current_value(movie, field) != initial:
+                if field not in ALLOWED_FIELDS:
+                    raise CorrectionConflict("Correction contains invalid changes")
+                if field == "genre_ids":
+                    if not isinstance(initial, list):
+                        raise CorrectionConflict("Correction contains invalid original values")
+                    initial_value = sorted(initial)
+                else:
+                    initial_value = initial
+                if current_value(movie, field) != initial_value:
                     raise CorrectionConflict("Movie changed since submission; reject this correction and request a new proposal")
-            for field, value in correction.proposed_changes.items():
+            for field, value in proposed.items():
                 if field == "genre_ids":
                     genres = list(db.scalars(select(Genre).where(Genre.id.in_(value))).all()) if value else []
                     if len(genres) != len(value):
@@ -98,17 +173,21 @@ def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, 
                 else:
                     setattr(movie, field, value)
             correction.status = "approved"
+            correction.rejection_reason = None
             apply_trust_event(db, correction.user_id, TrustEvent.CORRECTION_APPROVED, str(correction.id))
         else:
-            if not reason or not 10 <= len(reason.strip()) <= 1000:
+            if not isinstance(reason, str) or not 10 <= len(reason.strip()) <= 1000:
                 raise CorrectionError("Reason must contain 10-1000 characters")
             correction.status = "rejected"
             correction.rejection_reason = reason.strip()
         correction.reviewer_id = reviewer_id
         correction.reviewed_at = datetime.now(timezone.utc)
         db.commit()
-        return db.scalar(select(MovieCorrection).where(MovieCorrection.id == correction_id)
-                         .options(selectinload(MovieCorrection.author), selectinload(MovieCorrection.movie)))
+        result = db.scalar(select(MovieCorrection).where(MovieCorrection.id == correction_id)
+                           .options(selectinload(MovieCorrection.author), selectinload(MovieCorrection.movie)))
+        if result is None:
+            raise CorrectionError("Correction could not be loaded")
+        return result
     except Exception:
         db.rollback()
         raise
