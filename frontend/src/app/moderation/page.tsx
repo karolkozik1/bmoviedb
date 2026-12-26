@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import StaffGate from "@/components/StaffGate";
-import { apiRequest, ApiRequestError } from "@/lib/api";
+import { apiRequest, ApiRequestError, type MovieCorrection } from "@/lib/api";
 import "./staff.css";
 
 type PendingMovie = {
@@ -25,7 +25,7 @@ type PendingReview = {
     rating: number;
     created_at: string;
 };
-type Tab = "movies" | "reviews";
+type Tab = "movies" | "reviews" | "corrections";
 
 function errorText(error: unknown) {
     if (error instanceof ApiRequestError) {
@@ -40,6 +40,7 @@ function ModerationDashboard({ token }: { token: string }) {
     const [tab, setTab] = useState<Tab>("movies");
     const [movies, setMovies] = useState<PendingMovie[]>([]);
     const [reviews, setReviews] = useState<PendingReview[]>([]);
+    const [corrections, setCorrections] = useState<MovieCorrection[]>([]);
     const [refreshKey, setRefreshKey] = useState(0);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
@@ -52,11 +53,13 @@ function ModerationDashboard({ token }: { token: string }) {
         Promise.all([
             apiRequest<PendingMovie[]>("/moderation/movies/pending", { token }),
             apiRequest<PendingReview[]>("/moderation/reviews/pending", { token }),
+            apiRequest<MovieCorrection[]>("/moderation/corrections/pending", { token }),
         ])
-            .then(([movieItems, reviewItems]) => {
+            .then(([movieItems, reviewItems, correctionItems]) => {
                 if (!isCurrentRequest) return;
                 setMovies(movieItems);
                 setReviews(reviewItems);
+                setCorrections(correctionItems);
                 setError("");
             })
             .catch((err: unknown) => {
@@ -103,6 +106,25 @@ function ModerationDashboard({ token }: { token: string }) {
         }
     }
 
+    async function decideCorrection(id: number, decision: "approve" | "reject") {
+        const key = `corrections-${id}`;
+        const reason = (reasons[key] ?? "").trim();
+        if (decision === "reject" && (reason.length < 10 || reason.length > 1000)) {
+            setError("A rejection reason must contain 10-1000 characters."); return;
+        }
+        if (!window.confirm(`${decision} this correction proposal?`)) return;
+        setBusy(key); setError(""); setMessage("");
+        try {
+            await apiRequest(`/moderation/corrections/${id}/${decision}`, {
+                method: "POST", token,
+                ...(decision === "reject" ? { body: JSON.stringify({ reason }) } : {}),
+            });
+            setCorrections(previous => previous.filter(c => c.id !== id));
+            setMessage(`Correction ${decision === "approve" ? "approved" : "rejected"}.`);
+        } catch (reason) { setError(errorText(reason)); }
+        finally { setBusy(null); }
+    }
+
     return (
         <main className="staff-page">
             <div className="staff-heading">
@@ -119,6 +141,7 @@ function ModerationDashboard({ token }: { token: string }) {
                     <div className="staff-tabs" role="group" aria-label="Queue type">
                         <button type="button" className={tab === "movies" ? "selected" : ""} onClick={() => setTab("movies")}>Movies ({movies.length})</button>
                         <button type="button" className={tab === "reviews" ? "selected" : ""} onClick={() => setTab("reviews")}>Reviews ({reviews.length})</button>
+                        <button type="button" className={tab === "corrections" ? "selected" : ""} onClick={() => setTab("corrections")}>Corrections ({corrections.length})</button>
                     </div>
                     <button
                         type="button"
@@ -167,6 +190,26 @@ function ModerationDashboard({ token }: { token: string }) {
                                 })}
                             </div>
                         )
+                    ) : tab === "corrections" ? (
+                        corrections.length === 0 ? <p className="staff-empty">No pending corrections.</p> :
+                        <div className="staff-items">{corrections.map(c => {
+                            const key = `corrections-${c.id}`;
+                            return <article className="staff-item" key={c.id}>
+                                <div className="staff-item-head"><h2>{c.movie_title ?? `Film #${c.movie_id}`}</h2><span>Correction #{c.id}</span></div>
+                                <p>Submitted by <strong>{c.author_username ?? `User #${c.user_id}`}</strong></p>
+                                <p><Link href={`/movies/${c.movie_id}`}>View published film</Link></p>
+                                <ul>{Object.entries(c.proposed_changes).map(([field, value]) => <li key={field}>
+                                    <strong>{field}</strong>: {JSON.stringify(c.original_values[field])} → {JSON.stringify(value)}
+                                </li>)}</ul>
+                                <label htmlFor={`reason-${key}`}>Reason for rejection</label>
+                                <textarea id={`reason-${key}`} rows={2} maxLength={1000} value={reasons[key] ?? ""}
+                                    onChange={event => setReasons(prev => ({ ...prev, [key]: event.target.value }))}/>
+                                <div className="staff-item-actions">
+                                    <button type="button" disabled={busy !== null} onClick={() => void decideCorrection(c.id, "approve")}>Approve</button>
+                                    <button type="button" className="danger" disabled={busy !== null} onClick={() => void decideCorrection(c.id, "reject")}>Reject</button>
+                                </div>
+                            </article>;
+                        })}</div>
                     ) : (
                         reviews.length === 0 ? <p className="staff-empty">No reviews awaiting moderation.</p> : (
                             <div className="staff-items">

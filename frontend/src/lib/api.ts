@@ -87,3 +87,18 @@ export async function apiRequest<T>(
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
+
+export type MovieCorrection = {
+  id: number;
+  movie_id: number;
+  movie_title: string | null;
+  user_id: number;
+  author_username: string | null;
+  reviewer_id: number | null;
+  proposed_changes: Record<string, unknown>;
+  original_values: Record<string, unknown>;
+  status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+};

@@ -60,6 +60,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
             </section>}
             <h2>Description</h2>
             <p className="film-description">{movie.description || "A description for this film is not available yet."}</p>
+            <p><Link href={`/movies/${movie.id}/suggest`}>Suggest a correction →</Link></p>
             <MovieDetailActions movieId={movie.id} />
           </div>
         </div>
