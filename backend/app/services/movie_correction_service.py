@@ -136,10 +136,10 @@ def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, 
         correction = db.scalar(select(MovieCorrection).where(MovieCorrection.id == correction_id).with_for_update())
         if correction is None:
             raise CorrectionError("Correction not found")
-        if correction.status != "pending":
-            raise CorrectionConflict("Correction has already been processed")
         if correction.user_id == reviewer_id:
             raise CorrectionConflict("You cannot moderate your own correction")
+        if correction.status != "pending":
+            raise CorrectionConflict("Correction has already been processed")
         if approve:
             if not isinstance(correction.proposed_changes, dict) or not isinstance(correction.original_values, dict):
                 raise CorrectionConflict("Correction contains invalid changes")
@@ -191,4 +191,3 @@ def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, 
     except Exception:
         db.rollback()
         raise
-##figure out what is causing these errors above

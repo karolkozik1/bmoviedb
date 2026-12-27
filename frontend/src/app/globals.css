@@ -709,6 +709,27 @@ body > header { flex: 0 0 auto; }
 .film-genres span { border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
 .film-body h2 { font-size: 20px; margin: 28px 0 12px; }
 .film-description { line-height: 1.85; max-width: 70ch; white-space: pre-wrap; }
+.film-correction { margin: 24px 0 8px; }
+.film-correction a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid var(--rgb-amber);
+  border-radius: 5px;
+  background: rgba(255, 159, 83, .10);
+  color: var(--rgb-amber);
+  font-family: var(--font-oxanium), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+.film-correction a:hover {
+  border-color: #ffc06f;
+  background: rgba(255, 159, 83, .18);
+  color: #ffc06f;
+}
 .film-community { padding-top: 20px; }
 .film-community h2 { border-top: 1px solid var(--line); padding-top: 24px; }
 .film-controls { display: flex; flex-wrap: wrap; gap: 25px; align-items: flex-start; }

@@ -81,13 +81,15 @@ export default function SuggestCorrectionPage() {
     {loading && <p role="status">Loading…</p>}
     {error && <p className="submission-error" role="alert">{error}</p>}
     {!loading && !allowed && <p>Only trusted users (300 points or more) and staff can propose corrections. <Link href="/profile">Sign in or view your trust level</Link>.</p>}
-    {!loading && allowed && movie && <form onSubmit={submit} className="submission-item" style={{ display: "grid", gap: "1rem" }}>
-      <label>Title<input required maxLength={200} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}/></label>
+    {!loading && allowed && movie && <form onSubmit={submit} className="submission-form">
+      <label>Title *<input required maxLength={200} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}/></label>
       <label>Original title<input maxLength={200} value={form.original_title} onChange={e => setForm(f => ({ ...f, original_title: e.target.value }))}/></label>
       <label>Description<textarea maxLength={20000} rows={5} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}/></label>
-      <label>Release year<input type="number" min={1800} max={2100} value={form.release_year} onChange={e => setForm(f => ({ ...f, release_year: e.target.value }))}/></label>
-      <label>Duration (minutes)<input type="number" min={1} max={1000} value={form.duration_minutes} onChange={e => setForm(f => ({ ...f, duration_minutes: e.target.value }))}/></label>
-      <fieldset><legend>Genres</legend><div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem" }}>
+      <div className="submission-form-row">
+        <label>Release year<input type="number" min={1800} max={2100} value={form.release_year} onChange={e => setForm(f => ({ ...f, release_year: e.target.value }))}/></label>
+        <label>Duration (minutes)<input type="number" min={1} max={1000} value={form.duration_minutes} onChange={e => setForm(f => ({ ...f, duration_minutes: e.target.value }))}/></label>
+      </div>
+      <fieldset><legend>Genres</legend><div className="submission-genres">
         {genres.map(g => <label key={g.id}><input type="checkbox" checked={form.genre_ids.includes(g.id)}
           onChange={e => setForm(f => ({ ...f, genre_ids: e.target.checked ? [...f.genre_ids,g.id] : f.genre_ids.filter(id => id !== g.id) }))}/> {g.name}</label>)}
       </div></fieldset>

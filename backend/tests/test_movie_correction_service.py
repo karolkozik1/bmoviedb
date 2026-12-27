@@ -103,5 +103,16 @@ def test_self_moderation_and_duplicate_submission_blocked(db, user_factory, movi
     correction = propose(db, film.id, author.id, {"description": "Changed"})
     with pytest.raises(CorrectionConflict):
         propose(db, film.id, author.id, {"title": "Again"})
-    with pytest.raises(CorrectionConflict):
+    with pytest.raises(CorrectionConflict, match="You cannot moderate your own correction"):
+        decide(db, correction.id, author.id, approve=True)
+
+
+def test_self_moderation_message_precedes_processed_conflict(db, user_factory, movie_factory):
+    author = user_factory(score=300)
+    moderator = user_factory(role="moderator")
+    film = movie_factory(status="approved")
+    correction = propose(db, film.id, author.id, {"description": "Changed"})
+    decide(db, correction.id, moderator.id, approve=True)
+
+    with pytest.raises(CorrectionConflict, match="You cannot moderate your own correction"):
         decide(db, correction.id, author.id, approve=True)
