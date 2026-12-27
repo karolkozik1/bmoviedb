@@ -50,7 +50,7 @@ export default function SubmissionsPage() {
       <h1>My movie submissions<span className="heading-period">.</span></h1>
       <p>Track the films you have submitted for review and see moderator decisions.</p>
     </div>
-    <div className="submission-controls"><Link href="/movies/new">+ Submit another movie</Link></div>
+    <div className="submission-controls"><Link href="/movies/new">+ Submit another movie</Link> · <Link href="/profile/corrections">My correction proposals →</Link></div>
     {loading && <p role="status">Loading submissions…</p>}
     {signedOut && <p>Please <Link href="/profile">sign in</Link> to view your submissions.</p>}
     {error && <p className="submission-error" role="alert">{error}</p>}

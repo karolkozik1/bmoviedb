@@ -350,6 +350,7 @@ export default function ProfilePage() {
             )}
             <div className="profile-actions">
               <Link href="/profile/submissions">Your movie submissions →</Link>
+              <Link href="/profile/corrections">Your correction proposals →</Link>
               {(trust?.can_submit_movies || user.role === "moderator" || user.role === "admin") && <Link href="/movies/new">Submit a movie →</Link>}
             </div>
             <div className="profile-actions">
