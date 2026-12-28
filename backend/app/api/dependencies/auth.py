@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_access_token
 from app.core.trust import TRUSTED_USER_THRESHOLD
 from app.core.roles import UserRole
+from app.core.moderator_permissions import ModeratorPermission, effective_permissions
 from app.db.session import get_db
 from app.models.user import User
 
@@ -44,6 +45,20 @@ def require_role (*allowed_roles: UserRole) -> Callable:
     def dependency(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role not in {role.value for role in allowed_roles}:
             raise HTTPException (status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+        return current_user
+    return dependency
+
+def require_moderator_permission(permission: ModeratorPermission) -> Callable:
+    def dependency(current_user: User = Depends(get_current_user)) -> User:
+        if permission.value not in  effective_permissions(current_user):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Moderator permission required: "+ permission.value)
+        return current_user
+    return dependency
+
+def require_any_moderator_permission(*permissions: ModeratorPermission) -> Callable:
+    def dependency(current_user: User = Depends(get_current_user)) -> User:
+        if not any(permission.value in effective_permissions(current_user) for permission in permissions):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Moderator permission required")
         return current_user
     return dependency
 

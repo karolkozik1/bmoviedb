@@ -2,6 +2,11 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+class CreditProposal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    person_id: int = Field(gt=0)
+    role: str = Field(min_length=2, max_length=50)
+
 class CorrectionChanges(BaseModel):
     model_config =  ConfigDict(extra="forbid")
     title: str | None = Field(default=None, min_length=1, max_length=200)
@@ -10,6 +15,7 @@ class CorrectionChanges(BaseModel):
     release_year: int | None = Field(default=None, ge=1800, le=2100)
     duration_minutes: int | None = Field(default=None, gt=0, le=60000)
     genre_ids: list[int] | None = Field(default=None, max_length=100)
+    people_roles: list["CreditProposal"] | None = Field(default=None, max_length=200)
     
     @model_validator(mode="after")
     def validate_changes(self):
@@ -20,6 +26,10 @@ class CorrectionChanges(BaseModel):
             raise ValueError("Title must not be empty")
         if self.genre_ids is not None and (any(i <= 0 for i in self.genre_ids) or len(self.genre_ids) != len(set(self.genre_ids))):
             raise ValueError("Genre IDs must be positive and unique")
+        if self.people_roles is not None:
+            pairs = [(r.person_id, r.role.strip()) for r in self.people_roles]
+            if any(not role for _, role in pairs) or len(pairs) != len(set(pairs)):
+                raise ValueError("Credit entries must be unique and have a non empty role")
         return self
     
 class CorrectionCreate(BaseModel):

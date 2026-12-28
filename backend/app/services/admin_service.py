@@ -2,6 +2,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.roles import UserRole
+from app.core.moderator_permissions import ModeratorPermission
 from app.models.user import User
 
 class AdminOperationError(Exception):
@@ -22,7 +23,8 @@ def get_user(db: Session, user_id: int) -> User | None:
 
 def update_user_role(db: Session, target_user_id: int, new_role: UserRole, admin_user_id: int) -> User:
     try:
-        db.execute(text("SELECT pg_advisory_xact_lock(420001)"))
+        if db.bind.dialect.name == "postgresql":
+            db.execute(text("SELECT pg_advisory_xact_lock(420001)"))
         user = db.scalar(select(User).where(User.id == target_user_id).with_for_update())
         
         if user is None:
@@ -41,12 +43,36 @@ def update_user_role(db: Session, target_user_id: int, new_role: UserRole, admin
                 raise RoleChangeForbiddenError("Cannot demote last remaining administrator")
         
         user.role = new_role.value
+        if new_role == UserRole.MODERATOR:
+            # Newly promoted moderators have no rights until the admin grants them
+            user.moderator_permissions = []
+        else:
+            user.moderator_permissions = None
         
         db.commit()
         db.refresh(user)
         
         return user
     
+    except Exception:
+        db.rollback()
+        raise
+    
+
+def update_moderator_permissions(db: Session, target_user_id: int, permissions: list[ModeratorPermission]) -> User:
+    user = db.scalar(select(User).where(User.id == target_user_id).with_for_update())
+    try:
+        if user is None:
+            raise UserNotFoundError("User not found")
+        if user.role != UserRole.MODERATOR.value:
+            raise RoleChangeForbiddenError("Permissions can only be assigned to moderators")
+        values = [permission.value for permission in permissions]
+        if len(values) != len(set(values)):
+            raise RoleChangeForbiddenError("Duplicate moderator permissions")
+        user.moderator_permissions = sorted(values)
+        db.commit()
+        db.refresh(user)
+        return user
     except Exception:
         db.rollback()
         raise
