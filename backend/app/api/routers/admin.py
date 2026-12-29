@@ -33,3 +33,4 @@ def change_user_role(user_id: int, role_data: UserRoleUpdate, current_admin: Use
     
     except admin_service.RoleChangeForbiddenError as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
+    

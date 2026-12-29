@@ -23,7 +23,7 @@ def current_value(movie: Movie, field: str):
     if field == "genre_ids":
         return sorted(g.id for g in movie.genres)
     if field == "people_roles":
-        return sorted([{"person_id": item.person_id, "role": item.role} for item in movie.people_roles], 
+        return sorted([{"person_id": item.person_id, "role": item.role} for item in movie.people_roles],
                       key=lambda item: (item["person_id"], item["role"]))
     return getattr(movie, field)
 
@@ -79,7 +79,7 @@ def normalize_changes(changes: dict) -> dict:
             normalized[field] = sorted(value)
         elif field == "people_roles":
             if not isinstance(value, list) or len(value) > 200:
-                raise CorrectionError("people_roes must be a  list of at most 200 credits")
+                raise CorrectionError("people_roles must be a  list of at most 200 credits")
             credits = []
             for item in value:
                 if not isinstance(item, dict) or set(item) != {"person_id", "role"}:
@@ -89,11 +89,11 @@ def normalize_changes(changes: dict) -> dict:
                     raise CorrectionError("Invalid person ID")
                 if not isinstance(role, str) or not 2 <= len(role.strip()) <= 50:
                     raise CorrectionError("Invalid credit role")
-                credits.append([{"person_id": person_id, "role": role.strip()}])
-                pairs = [(item["person_id"], item["role"]) for item in credits]
-                if len(pairs) != len(set(pairs)):
-                    raise CorrectionError("Duplicate credit entries")
-                normalized[field] = sorted(credits, key=lambda item: (item["person_id"], item["role"]))                
+                credits.append({"person_id": person_id, "role": role.strip()})
+            pairs = [(item["person_id"], item["role"]) for item in credits]
+            if len(pairs) != len(set(pairs)):
+                raise CorrectionError("Duplicate credit entries")
+            normalized[field] = sorted(credits, key=lambda item: (item["person_id"], item["role"]))                
     return normalized
 
 def serialize(correction: MovieCorrection) -> dict:
@@ -130,11 +130,11 @@ def propose(db: Session, movie_id: int, user_id: int, changes: dict) -> MovieCor
             existing_ids = set(db.scalars(select(Genre.id).where(Genre.id.in_(ids))).all()) if ids else set()
             if ids != existing_ids:
                 raise CorrectionError("Unknown genre IDs")
-            if "people_roles" in proposed:
-                person_ids = {item["person_id"] for item in proposed["people_roles"]}
-                valid_ids = set(db.scalars(select(Person.id).where(Person.id.in_(person_ids))).all()) if person_ids else set()
-                if valid_ids != person_ids:
-                    raise CorrectionError("Unknown person IDs")
+        if "people_roles" in proposed:
+            person_ids = {item["person_id"] for item in proposed["people_roles"]}
+            valid_ids = set(db.scalars(select(Person.id).where(Person.id.in_(person_ids))).all()) if person_ids else set()
+            if valid_ids != person_ids:
+                raise CorrectionError("Unknown person IDs")
         original_values = {field: current_value(movie, field) for field in proposed}
         if proposed == original_values:
             raise CorrectionError("No changes to propose")
@@ -183,7 +183,7 @@ def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, 
             for field, initial in correction.original_values.items():
                 if field not in ALLOWED_FIELDS:
                     raise CorrectionConflict("Correction contains invalid changes")
-                if field == {"genre_ids", "people_roles"}:
+                if field in {"genre_ids", "people_roles"}:
                     if not isinstance(initial, list):
                         raise CorrectionConflict("Correction contains invalid original values")
                     if field == "people_roles":
@@ -205,7 +205,7 @@ def decide(db: Session, correction_id: int, reviewer_id: int, *, approve: bool, 
                     found = set(db.scalars(select(Person.id).where(Person.id.in_(ids))).all()) if ids else set()
                     if found != ids:
                         raise CorrectionConflict("Proposed people no longer exist")
-                    # No changes were appleied at submission time. Replace credits atomically on approval.
+                    # No changes were applied at submission time. Replace credits atomically on approval.
                     movie.people_roles = [MoviePerson(person_id=item["person_id"], role=item["role"]) for item in value]
                 else:
                     setattr(movie, field, value)
