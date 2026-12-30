@@ -67,3 +67,21 @@ def test_credits_validate_ids_and_duplicate(db, user_factory, movie_factory):
                 propose(db, movie.id, author.id, {'people_roles': value})
                 
 
+def test_promotion_gives_moderator_role_without_separate_grants(db, user_factory):
+    admin = user_factory(role="admin")
+    regular = user_factory()
+    promoted = update_user_role(db, regular.id, UserRole.MODERATOR, admin.id)
+    assert promoted.role == UserRole.MODERATOR.value
+    db.refresh(promoted)
+    assert promoted.role == "moderator"
+    
+    
+def test_role_guard_allows_moderator_and_admin_only(db, user_factory):
+    from fastapi import HTTPException
+    from app.api.dependencies.auth import require_role
+    guard = require_role(UserRole.MODERATOR, UserRole.ADMIN)
+    assert guard(user_factory(role="moderator")).role == "moderator"
+    assert guard(user_factory(role="admin")).role == "admin"
+    with pytest.raises(HTTPException) as error:
+        guard(user_factory(role="user"))
+    assert error.value.status_code == 403

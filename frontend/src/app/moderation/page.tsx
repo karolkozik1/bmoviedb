@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import StaffGate from "@/components/StaffGate";
-import { apiRequest, ApiRequestError, type MovieCorrection } from "@/lib/api";
+import CreditDiff from "@/components/CreditDiff";
+import { apiRequest, ApiRequestError, type MovieCorrection, type Person } from "@/lib/api";
 import "./staff.css";
 
 type PendingMovie = {
@@ -41,6 +42,7 @@ function ModerationDashboard({ token }: { token: string }) {
     const [movies, setMovies] = useState<PendingMovie[]>([]);
     const [reviews, setReviews] = useState<PendingReview[]>([]);
     const [corrections, setCorrections] = useState<MovieCorrection[]>([]);
+    const [people, setPeople] = useState<Person[]>([]);
     const [refreshKey, setRefreshKey] = useState(0);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
@@ -54,12 +56,14 @@ function ModerationDashboard({ token }: { token: string }) {
             apiRequest<PendingMovie[]>("/moderation/movies/pending", { token }),
             apiRequest<PendingReview[]>("/moderation/reviews/pending", { token }),
             apiRequest<MovieCorrection[]>("/moderation/corrections/pending", { token }),
+            apiRequest<Person[]>("/people"),
         ])
-            .then(([movieItems, reviewItems, correctionItems]) => {
+            .then(([movieItems, reviewItems, correctionItems, peopleItems]) => {
                 if (!isCurrentRequest) return;
                 setMovies(movieItems);
                 setReviews(reviewItems);
                 setCorrections(correctionItems);
+                setPeople(peopleItems);
                 setError("");
             })
             .catch((err: unknown) => {
@@ -199,7 +203,11 @@ function ModerationDashboard({ token }: { token: string }) {
                                 <p>Submitted by <strong>{c.author_username ?? `User #${c.user_id}`}</strong></p>
                                 <p><Link href={`/movies/${c.movie_id}`}>View published film</Link></p>
                                 <ul>{Object.entries(c.proposed_changes).map(([field, value]) => <li key={field}>
-                                    <strong>{field}</strong>: {JSON.stringify(c.original_values[field])} → {JSON.stringify(value)}
+                                    <strong>{field === "people_roles" ? "Cast and crew" : field}</strong>:
+                                    {field === "people_roles" && Array.isArray(value) && Array.isArray(c.original_values[field]) ?
+                                      <CreditDiff before={c.original_values[field] as {person_id:number;role:string}[]}
+                                        after={value as {person_id:number;role:string}[]} people={people}/>
+                                      : <> {JSON.stringify(c.original_values[field])} → {JSON.stringify(value)}</>}
                                 </li>)}</ul>
                                 <label htmlFor={`reason-${key}`}>Reason for rejection</label>
                                 <textarea id={`reason-${key}`} rows={2} maxLength={1000} value={reasons[key] ?? ""}

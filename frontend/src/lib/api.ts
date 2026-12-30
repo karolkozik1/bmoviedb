@@ -88,6 +88,7 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>;
 }
 
+export type CreditProposal = { person_id: number; role: string };
 export type MovieCorrection = {
   id: number;
   movie_id: number;
