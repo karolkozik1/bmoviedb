@@ -15,6 +15,7 @@ from app.api.routers.users import router as users_router
 from app.api.routers.admin import router as admin_router
 from app.api.routers.moderation import router as moderation_router
 from app.api.routers.corrections import router as corrections_router
+from app.api.routers.person_submissions import router as person_submissions_router
 
 app = FastAPI(
     title="BMovieDb API",
@@ -41,6 +42,7 @@ app.include_router(users_router)
 app.include_router(admin_router)
 app.include_router(moderation_router)
 app.include_router(corrections_router)
+app.include_router(person_submissions_router)
 
 @app.get("/")
 async def root():
